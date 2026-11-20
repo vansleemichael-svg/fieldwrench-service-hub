@@ -20,6 +20,14 @@ export interface Me {
   isTech: boolean;
   employeeId: string | null;
   initials: string;
+  /** Workspace (company) the user is working in; null when outside any workspace. */
+  companyId: string | null;
+  companyName: string | null;
+  /** Webmaster currently acting inside a workspace. */
+  acting: boolean;
+  platformAdmin: boolean;
+  /** The user's own company is suspended. */
+  suspended: boolean;
 }
 
 export async function fetchMe(): Promise<Me | null> {
@@ -34,6 +42,7 @@ export async function fetchMe(): Promise<Me | null> {
   const identity = data as unknown as {
     user_id: string; group: Group | null; roles: Role[]; name: string | null;
     employee_id: string | null; initials: string | null; permissions: Record<string, boolean>;
+    company_id: string | null; company_name: string | null; acting: boolean; platform_admin: boolean; company_suspended: boolean;
   };
   if (!identity || identity.user_id !== user.id) throw new Error("Couldn't load your account. Please try again.");
   const group = identity.group;
@@ -49,6 +58,11 @@ export async function fetchMe(): Promise<Me | null> {
     isStaff: group === "owner" || group === "admin" || group === "supervisor" || group === "office",
     isTech: identity.roles.includes("technician"),
     employeeId: identity.employee_id,
+    companyId: identity.company_id ?? null,
+    companyName: identity.company_name ?? null,
+    acting: identity.acting === true,
+    platformAdmin: identity.platform_admin === true,
+    suspended: identity.company_suspended === true,
     initials: identity.initials || (identity.name ?? user.email ?? "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase(),
   };
 }
@@ -62,13 +76,13 @@ export async function prepareLogin(queryClient: import("@tanstack/react-query").
   await queryClient.invalidateQueries({ queryKey: ["me"], refetchType: "none" });
   const me = await queryClient.fetchQuery(meQuery);
   if (!me) throw new Error("Your session wasn't ready. Please try signing in again.");
-  return loginDestination(me.group);
+  return loginDestination(me.group, me.platformAdmin);
 }
 
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("app_settings").select("*").eq("id", 1).single();
+    const { data, error } = await supabase.from("app_settings").select("*").single();
     if (error) throw error;
     return data;
   },

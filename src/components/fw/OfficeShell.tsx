@@ -19,6 +19,7 @@ import { signOut, useMe, useSettings } from "@/lib/auth";
 import { DisplayControls } from "./DisplayControls";
 import { CommandPalette } from "./CommandPalette";
 import { BrandMark } from "./BrandMark";
+import { ActingBanner } from "./ActingBanner";
 import { BRAND } from "@/lib/brand";
 import { setTechPreview } from "@/lib/techPreview";
 import { useEmployees } from "@/lib/data";
@@ -104,7 +105,9 @@ export function OfficeShell() {
   }, [navigate]);
 
   return (
-    <div className="office-shell flex h-dvh flex-col overflow-hidden bg-background md:flex-row">
+    <div className="flex h-dvh flex-col overflow-hidden">
+    <ActingBanner />
+    <div className="office-shell flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:flex-row">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
       {/* Phone top bar */}
       <header className={cn("z-30 shrink-0 bg-rail text-rail-foreground md:hidden", path === "/search" && "hidden")}>
@@ -133,7 +136,7 @@ export function OfficeShell() {
       )} aria-label="Navigation">
         <div className="flex items-center gap-2 px-4 py-4 font-display text-lg font-bold tracking-tight">
           <BrandMark />
-          <span className="min-w-0 flex-1 truncate font-sans font-extrabold">{brand}</span>
+          <span className="min-w-0 flex-1 truncate font-sans font-extrabold">{brand}{me?.companyName && <span className="block truncate text-xs font-medium text-rail-foreground/70">{me.companyName}</span>}</span>
           <button type="button" aria-label="Close menu" onClick={() => setNavOpen(false)} className="grid h-11 w-11 place-items-center rounded-md hover:bg-rail-active md:hidden"><X className="h-5 w-5" /></button>
         </div>
         <div className="px-3 pb-3">
@@ -215,6 +218,7 @@ export function OfficeShell() {
       </main>
       {me?.isStaff && ["/dashboard", "/dispatch", "/work-orders", "/work-orders/", "/customers", "/customers/"].includes(path) && <Button asChild size="icon" className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-4 z-30 h-14 w-14 rounded-full shadow-lift md:hidden"><Link to="/work-orders/new" aria-label="New work order" title="New work order"><Plus className="h-6 w-6" /></Link></Button>}
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+    </div>
     </div>
   );
 }

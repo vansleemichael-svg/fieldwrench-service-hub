@@ -22,7 +22,7 @@ export const Route = createFileRoute("/tech_/login")({
     if (!data.session) return;
     if (await needsMfa()) throw redirect({ to: "/mfa", replace: true });
     const me = await context.queryClient.ensureQueryData(meQuery);
-    throw redirect({ to: loginDestination(me?.group ?? null), replace: true });
+    throw redirect({ to: loginDestination(me?.group ?? null, me?.platformAdmin), replace: true });
   },
   head: () => ({
     meta: [

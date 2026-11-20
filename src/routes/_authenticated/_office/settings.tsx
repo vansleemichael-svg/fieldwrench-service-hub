@@ -74,8 +74,8 @@ function CompanyTab() {
   const cur = v ?? s;
   if (!cur) return <Loading />;
   const save = async () => {
-    const { id: _id, updated_at: _u, ...rest } = cur;
-    const { error } = await supabase.from("app_settings").update(rest).eq("id", 1);
+    const { id: _id, updated_at: _u, company_id: cid, ...rest } = cur;
+    const { error } = await supabase.from("app_settings").update(rest).eq("company_id", cid);
     if (error) { toast.error(error.message); return; }
     toast.success("Settings saved");
     qc.invalidateQueries({ queryKey: ["settings"] });
@@ -115,11 +115,11 @@ function CompanyTab() {
 function FinanceSection() {
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["finance"], queryFn: async () => (await supabase.from("finance_settings").select("*").eq("id", 1).maybeSingle()).data });
+  const q = useQuery({ queryKey: ["finance"], queryFn: async () => (await supabase.from("finance_settings").select("*").maybeSingle()).data });
   const [rate, setRate] = useState<string | null>(null);
   const cur = rate ?? (q.data?.labor_cost_rate != null ? String(q.data.labor_cost_rate) : "");
   const save = async () => {
-    const { error } = await supabase.from("finance_settings").upsert({ id: 1, labor_cost_rate: cur === "" ? null : Number(cur) });
+    const { error } = await supabase.from("finance_settings").upsert({ company_id: me?.companyId ?? "", labor_cost_rate: cur === "" ? null : Number(cur) }, { onConflict: "company_id" });
     if (error) { toast.error(error.message); return; }
     toast.success("Labor cost saved"); setRate(null); qc.invalidateQueries({ queryKey: ["finance"] });
   };

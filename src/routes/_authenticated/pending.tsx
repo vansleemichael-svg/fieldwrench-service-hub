@@ -12,9 +12,11 @@ function Pending() {
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
       <div className="max-w-sm rounded-lg border bg-card p-6 text-center">
-        <h1 className="font-display text-xl font-bold">Access pending</h1>
+        <h1 className="font-display text-xl font-bold">{me?.suspended ? "Account paused" : "Access pending"}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {me?.email} is signed in but doesn't have a role yet. Ask an administrator to assign you Office or Technician access in Settings → Users.
+          {me?.suspended
+            ? "Your company's workspace is paused. Contact your company Owner or FieldWrench Pro support."
+            : `${me?.email ?? ""} is signed in but doesn't have a role yet. Ask an administrator to assign you Office or Technician access in Settings → Users.`}
         </p>
         <Button className="mt-4" variant="outline" onClick={() => signOut().then(() => (window.location.href = "/"))}>
           Sign out

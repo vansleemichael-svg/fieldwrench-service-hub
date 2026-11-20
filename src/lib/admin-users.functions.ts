@@ -12,20 +12,34 @@ async function authorize(context: Ctx, target: Group, targetUserId?: string) {
   if (!ok) throw new Error("You don't have permission to manage users");
   const { data: actor } = await context.supabase.rpc("user_group", { _user_id: context.userId });
   let current: Group | null = null;
+  if (targetUserId) {
+    // Company-scoped RLS on profiles hides accounts from other workspaces.
+    const { data: visible } = await (context.supabase as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => PromiseLike<{ data: unknown }> } } } })
+      .from("profiles").select("id").eq("id", targetUserId).maybeSingle();
+    if (!visible) throw new Error("That account isn't in this workspace");
+  }
   if (targetUserId) current = ((await context.supabase.rpc("user_group", { _user_id: targetUserId })).data as Group | null) ?? null;
   if (!canAssignGroup(actor as Group, target, current)) throw new Error("Only an Owner can create or change Owner and Admin accounts");
 }
 
-async function writeRole(uid: string, group: Group, actor: string) {
+/** The workspace the caller is working in (their own company, or the one the webmaster entered). */
+async function callerCompany(context: Ctx): Promise<string> {
+  const { data } = await context.supabase.rpc("current_company_id", {});
+  if (!data) throw new Error("No active workspace");
+  return data as string;
+}
+
+async function writeRole(uid: string, group: Group, actor: string, cid: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const role = group === "supervisor" ? "office" : group;
   const preset = group === "supervisor" ? "supervisor" : null;
   // Insert the new role first so the "at least one Owner" rule never sees an empty moment.
-  const { error } = await supabaseAdmin.from("user_roles").upsert({ user_id: uid, role, preset }, { onConflict: "user_id,role" });
+  const { error } = await supabaseAdmin.from("user_roles").upsert({ user_id: uid, role, preset, company_id: cid }, { onConflict: "user_id,role" });
   if (error) throw new Error(error.message);
   const { error: dErr } = await supabaseAdmin.from("user_roles").delete().eq("user_id", uid).neq("role", role);
   if (dErr) throw new Error(dErr.message.includes("Owner") ? "There must always be at least one Owner" : dErr.message);
-  await supabaseAdmin.from("audit_log").insert({ actor, action: "set_group", entity: "user", entity_id: uid, details: { group } });
+  await supabaseAdmin.from("profiles").update({ company_id: cid }).eq("id", uid);
+  await supabaseAdmin.from("audit_log").insert({ actor, company_id: cid, action: "set_group", entity: "user", entity_id: uid, details: { group } });
 }
 
 /** Optional technician-profile details. When present (or the group is Field Technician), a technician profile is auto-created and linked to the account. */
@@ -43,11 +57,12 @@ async function getAdmin() {
 }
 
 /** Auto-create and link a technician profile for an account. No-op when the account already has one. */
-async function ensureTechnician(admin: AdminClient, uid: string, group: Group, tech: z.infer<typeof TECH>, fallbackName: string, email: string | null, employeeCode?: string) {
+async function ensureTechnician(admin: AdminClient, cid: string, uid: string, group: Group, tech: z.infer<typeof TECH>, fallbackName: string, email: string | null, employeeCode?: string) {
   if (group !== "technician" && !tech) return;
   const { data: existing } = await admin.from("employees").select("id").eq("user_id", uid).maybeSingle();
   if (existing) return;
   const { error } = await admin.from("employees").insert({
+    company_id: cid,
     user_id: uid,
     full_name: tech?.name || fallbackName,
     initials: tech?.initials || null,
@@ -74,6 +89,7 @@ export const adminCreateUser = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => input.parse(d))
   .handler(async ({ data, context }) => {
     await authorize(context as unknown as Ctx, data.group);
+    const cid = await callerCompany(context as unknown as Ctx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: created, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.email, {
       redirectTo: data.redirectTo,
@@ -81,8 +97,8 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     });
     if (error || !created.user) throw new Error(error?.message ?? "Could not create user");
     const uid = created.user.id;
-    await writeRole(uid, data.group, context.userId);
-    await ensureTechnician(supabaseAdmin, uid, data.group, data.tech, data.fullName, data.email, data.employeeCode);
+    await writeRole(uid, data.group, context.userId, cid);
+    await ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, data.email, data.employeeCode);
     return { ok: true as const, userId: uid };
   });
 
@@ -93,11 +109,12 @@ export const adminSetGroup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await authorize(context as unknown as Ctx, data.group, data.userId);
     if (data.userId === context.userId) throw new Error("You can't change your own group");
-    await writeRole(data.userId, data.group, context.userId);
+    const cid = await callerCompany(context as unknown as Ctx);
+    await writeRole(data.userId, data.group, context.userId, cid);
     if (data.group === "technician") {
       const supabaseAdmin = await getAdmin();
       const { data: profile } = await supabaseAdmin.from("profiles").select("full_name,email").eq("id", data.userId).maybeSingle();
-      await ensureTechnician(supabaseAdmin, data.userId, "technician", undefined, profile?.full_name ?? "Technician", profile?.email ?? null);
+      await ensureTechnician(supabaseAdmin, cid, data.userId, "technician", undefined, profile?.full_name ?? "Technician", profile?.email ?? null);
     }
     return { ok: true as const };
   });
@@ -115,7 +132,7 @@ export const adminSetUserActive = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     await supabaseAdmin.from("profiles").update({ deactivated_at: data.active ? null : new Date().toISOString() }).eq("id", data.userId);
     await supabaseAdmin.from("employees").update({ active: data.active }).eq("user_id", data.userId);
-    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, action: data.active ? "reactivate_user" : "deactivate_user", entity: "user", entity_id: data.userId, details: {} });
+    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, company_id: await callerCompany(context as unknown as Ctx), action: data.active ? "reactivate_user" : "deactivate_user", entity: "user", entity_id: data.userId, details: {} });
     return { ok: true as const };
   });
 
@@ -137,7 +154,7 @@ export const adminRelinkTechnician = createServerFn({ method: "POST" })
       const { error } = await supabaseAdmin.from("employees").update({ user_id: data.userId }).eq("id", data.employeeId);
       if (error) throw new Error(error.message);
     }
-    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, action: "relink_technician", entity: "user", entity_id: data.userId, details: { employee_id: data.employeeId } });
+    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, company_id: await callerCompany(context as unknown as Ctx), action: "relink_technician", entity: "user", entity_id: data.userId, details: { employee_id: data.employeeId } });
     return { ok: true as const };
   });
 
@@ -167,6 +184,7 @@ export const adminCreateAccount = createServerFn({ method: "POST" })
     }).parse(d))
   .handler(async ({ data, context }) => {
     await authorize(context as unknown as Ctx, data.group);
+    const cid = await callerCompany(context as unknown as Ctx);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const isEmail = data.username.includes("@");
     const username = isEmail ? null : data.username.toLowerCase();
@@ -187,8 +205,8 @@ export const adminCreateAccount = createServerFn({ method: "POST" })
     if (pErr) { await supabaseAdmin.auth.admin.deleteUser(created.user.id); throw new Error(pErr.message); }
     const uid = created.user.id;
     if (username) await supabaseAdmin.from("profiles").update({ username }).eq("id", uid);
-    await writeRole(uid, data.group, context.userId);
-    await ensureTechnician(supabaseAdmin, uid, data.group, data.tech, data.fullName, isEmail ? email : null, username ?? undefined);
+    await writeRole(uid, data.group, context.userId, cid);
+    await ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, isEmail ? email : null, username ?? undefined);
     return { ok: true as const, userId: uid };
   });
 
@@ -202,14 +220,14 @@ export const adminDeleteUser = createServerFn({ method: "POST" })
     if (data.userId === context.userId) throw new Error("You can't delete your own account");
     const supabaseAdmin = await getAdmin();
     if (targetGroup === "owner") {
-      const { count } = await supabaseAdmin.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "owner");
+      const { count } = await supabaseAdmin.from("user_roles").select("id", { count: "exact", head: true }).eq("role", "owner").eq("company_id", await callerCompany(context as unknown as Ctx));
       if ((count ?? 0) <= 1) throw new Error("There must always be at least one Owner");
     }
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message.includes("Owner") ? "There must always be at least one Owner" : error.message);
     // Deactivate and unlink the technician profile so job history stays intact.
     await supabaseAdmin.from("employees").update({ user_id: null, active: false }).eq("user_id", data.userId);
-    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, action: "delete_user", entity: "user", entity_id: data.userId, details: { group: targetGroup } });
+    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, company_id: await callerCompany(context as unknown as Ctx), action: "delete_user", entity: "user", entity_id: data.userId, details: { group: targetGroup } });
     return { ok: true as const };
   });
 
@@ -221,9 +239,11 @@ export const adminSetPassword = createServerFn({ method: "POST" })
     const { data: actor } = await context.supabase.rpc("user_group", { _user_id: context.userId });
     if (actor !== "owner") throw new Error("Only an Owner can set passwords");
     if (data.userId === context.userId) throw new Error("Change your own password from your account settings instead");
+    const { data: visible } = await context.supabase.from("profiles").select("id").eq("id", data.userId).maybeSingle();
+    if (!visible) throw new Error("That account isn't in this workspace");
     const supabaseAdmin = await getAdmin();
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { password: data.password });
     if (error) throw new Error(error.message);
-    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, action: "set_password", entity: "user", entity_id: data.userId, details: {} });
+    await supabaseAdmin.from("audit_log").insert({ actor: context.userId, company_id: await callerCompany(context as unknown as Ctx), action: "set_password", entity: "user", entity_id: data.userId, details: {} });
     return { ok: true as const };
   });

@@ -47,7 +47,6 @@ export const getLeaveBy = createServerFn({ method: "POST" })
     const { data: cfg } = await context.supabase
       .from("app_settings")
       .select("time_zone,company_address")
-      .eq("id", 1)
       .maybeSingle();
     const origin = cfg?.company_address?.trim();
     if (!origin) return null;

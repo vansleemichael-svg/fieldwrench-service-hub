@@ -46,7 +46,7 @@ function useAnalyticsData(from: string, to: string) {
         supabase.from("payments").select("amount,created_at,payment_references(name)").gte("created_at", from).lte("created_at", `${to}T23:59:59`).limit(5000),
         supabase.from("time_clock_entries").select("employee_id,started_at,ended_at").eq("kind", "work").gte("started_at", from).lte("started_at", `${to}T23:59:59`).limit(10000),
         supabase.from("equipment").select("id,category,equipment_type,manufacturer,model,install_date,status,locations(label,address)").limit(10000),
-        supabase.from("finance_settings").select("labor_cost_rate").eq("id", 1).maybeSingle(),
+        supabase.from("finance_settings").select("labor_cost_rate").maybeSingle(),
       ]);
       if (wo.error) throw wo.error;
       const jobs: AJob[] = (wo.data ?? []).map((w) => ({

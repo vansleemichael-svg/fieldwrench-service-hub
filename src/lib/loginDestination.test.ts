@@ -12,3 +12,11 @@ describe("post-login destination", () => {
     expect(loginDestination(null)).toBe("/pending");
   });
 });
+describe("loginDestination for the webmaster", () => {
+  it("sends a platform administrator outside any workspace to the master console", () => {
+    expect(loginDestination(null, true)).toBe("/platform");
+  });
+  it("sends a platform administrator acting inside a workspace to dispatch", () => {
+    expect(loginDestination("owner", true)).toBe("/dispatch");
+  });
+});

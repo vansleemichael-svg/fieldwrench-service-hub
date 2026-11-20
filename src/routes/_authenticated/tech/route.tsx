@@ -13,11 +13,13 @@ import { setTechPreview, useTechIdentity } from "@/lib/techPreview";
 import { useEmployees } from "@/lib/data";
 import { useNotifications, useTechLive } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
+import { ActingBanner } from "@/components/fw/ActingBanner";
 
 export const Route = createFileRoute("/_authenticated/tech")({
   beforeLoad: async ({ context }) => {
     const me = await context.queryClient.ensureQueryData(meQuery);
     if (!me) throw redirect({ to: "/tech/login" });
+    if (me.suspended) throw redirect({ to: "/pending" });
     if (!me.isTech && !me.isStaff) throw redirect({ to: "/pending" });
   },
   head: () => ({
@@ -125,6 +127,7 @@ function TechLayout() {
   return (
     <div className="mx-auto min-h-screen max-w-xl bg-background pb-[env(safe-area-inset-bottom)] md:max-w-7xl">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
+      <ActingBanner />
       <header ref={headerRef} className="sticky top-0 z-40 flex items-center gap-2 bg-rail px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-rail-foreground">
         {headerInner}
       </header>

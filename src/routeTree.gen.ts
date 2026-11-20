@@ -17,6 +17,7 @@ import { Route as MfaRouteImport } from './routes/mfa'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedOfficeRouteRouteImport } from './routes/_authenticated/_office/route'
 import { Route as AuthenticatedPendingRouteImport } from './routes/_authenticated/pending'
+import { Route as AuthenticatedPlatformRouteImport } from './routes/_authenticated/platform'
 import { Route as AuthenticatedTechRouteRouteImport } from './routes/_authenticated/tech/route'
 import { Route as TechLoginRouteImport } from './routes/tech_.login'
 import { Route as AuthenticatedOfficeAccountRouteImport } from './routes/_authenticated/_office/account'
@@ -80,6 +81,11 @@ const AuthenticatedOfficeRouteRoute =
 const AuthenticatedPendingRoute = AuthenticatedPendingRouteImport.update({
   id: '/pending',
   path: '/pending',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPlatformRoute = AuthenticatedPlatformRouteImport.update({
+  id: '/platform',
+  path: '/platform',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTechRouteRoute = AuthenticatedTechRouteRouteImport.update({
@@ -236,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/tech': typeof AuthenticatedTechRouteRouteWithChildren
   '/pending': typeof AuthenticatedPendingRoute
+  '/platform': typeof AuthenticatedPlatformRoute
   '/tech/login': typeof TechLoginRoute
   '/account': typeof AuthenticatedOfficeAccountRoute
   '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
@@ -268,6 +275,7 @@ export interface FileRoutesByTo {
   '/mfa': typeof MfaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/pending': typeof AuthenticatedPendingRoute
+  '/platform': typeof AuthenticatedPlatformRoute
   '/tech/login': typeof TechLoginRoute
   '/account': typeof AuthenticatedOfficeAccountRoute
   '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
@@ -304,6 +312,7 @@ export interface FileRoutesById {
   '/_authenticated/_office': typeof AuthenticatedOfficeRouteRouteWithChildren
   '/_authenticated/tech': typeof AuthenticatedTechRouteRouteWithChildren
   '/_authenticated/pending': typeof AuthenticatedPendingRoute
+  '/_authenticated/platform': typeof AuthenticatedPlatformRoute
   '/tech_/login': typeof TechLoginRoute
   '/_authenticated/_office/account': typeof AuthenticatedOfficeAccountRoute
   '/_authenticated/_office/analytics': typeof AuthenticatedOfficeAnalyticsRoute
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/tech'
     | '/pending'
+    | '/platform'
     | '/tech/login'
     | '/account'
     | '/analytics'
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
     | '/mfa'
     | '/reset-password'
     | '/pending'
+    | '/platform'
     | '/tech/login'
     | '/account'
     | '/analytics'
@@ -406,6 +417,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_office'
     | '/_authenticated/tech'
     | '/_authenticated/pending'
+    | '/_authenticated/platform'
     | '/tech_/login'
     | '/_authenticated/_office/account'
     | '/_authenticated/_office/analytics'
@@ -498,6 +510,13 @@ declare module '@tanstack/react-router' {
       path: '/pending'
       fullPath: '/pending'
       preLoaderRoute: typeof AuthenticatedPendingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/platform': {
+      id: '/_authenticated/platform'
+      path: '/platform'
+      fullPath: '/platform'
+      preLoaderRoute: typeof AuthenticatedPlatformRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/tech': {
@@ -754,6 +773,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOfficeRouteRoute: typeof AuthenticatedOfficeRouteRouteWithChildren
   AuthenticatedTechRouteRoute: typeof AuthenticatedTechRouteRouteWithChildren
   AuthenticatedPendingRoute: typeof AuthenticatedPendingRoute
+  AuthenticatedPlatformRoute: typeof AuthenticatedPlatformRoute
   AuthenticatedPrintWoIdRoute: typeof AuthenticatedPrintWoIdRoute
 }
 
@@ -761,6 +781,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOfficeRouteRoute: AuthenticatedOfficeRouteRouteWithChildren,
   AuthenticatedTechRouteRoute: AuthenticatedTechRouteRouteWithChildren,
   AuthenticatedPendingRoute: AuthenticatedPendingRoute,
+  AuthenticatedPlatformRoute: AuthenticatedPlatformRoute,
   AuthenticatedPrintWoIdRoute: AuthenticatedPrintWoIdRoute,
 }
 
