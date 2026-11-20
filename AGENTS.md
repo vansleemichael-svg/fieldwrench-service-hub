@@ -36,4 +36,4 @@
 - Work-order AI summaries are generated only by the `refreshWoSummary` server fn (src/lib/woSummary*.ts, tested); source-hash + attempt-time guard prevents regeneration loops, and the `guard_ai_summary` trigger blocks non-staff edits.
 - Equipment lists and pickers share EquipmentCategories controls and tested equipmentCategories helpers; session-scoped per-screen filters preserve selections and existing equipment RLS/audit triggers govern category edits.
 - Subdirectories (`src/routes/_authenticated/tech`, `src/lib`) have their own `AGENTS.md`; read them before changing files there.
-- Multi-company: tenant rows carry `company_id` + RESTRICTIVE company-scope RLS; webmaster acts only via expiring `platform_enter` sessions (details in src/lib/AGENTS.md).
+- Multi-company: `company_id` + restrictive RLS on tenant rows; see src/lib/AGENTS.md.
