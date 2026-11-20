@@ -464,7 +464,7 @@ function GroupEditor({ group }: { group: Group }) {
             ))}
           </tbody>
         </table>
-        <Button size="sm" variant="ghost" onClick={() => setLines([...lines, { id: crypto.randomUUID(), job_group_id: g.id, price_book_item_id: null, description: "", line_type: "labor", qty: 1, unit_price: 0 }])}><Plus /> Add line</Button>
+        <Button size="sm" variant="ghost" onClick={() => setLines([...lines, { id: crypto.randomUUID(), company_id: g.company_id, job_group_id: g.id, price_book_item_id: null, description: "", line_type: "labor", qty: 1, unit_price: 0 }])}><Plus /> Add line</Button>
       </div>
     </Section>
   );
