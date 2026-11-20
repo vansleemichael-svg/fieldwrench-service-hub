@@ -32,7 +32,6 @@ dist-ssr
 *.sw?
 
 # Local credentials and environment
-.env
 .env.*
 !.env.example
 
