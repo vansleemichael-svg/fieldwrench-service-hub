@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS employees_user_id_unique ON public.employees (user_id) WHERE user_id IS NOT NULL;

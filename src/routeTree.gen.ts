@@ -10,33 +10,436 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ActivateRouteImport } from './routes/activate'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as MfaRouteImport } from './routes/mfa'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedOfficeRouteRouteImport } from './routes/_authenticated/_office/route'
+import { Route as AuthenticatedPendingRouteImport } from './routes/_authenticated/pending'
+import { Route as AuthenticatedTechRouteRouteImport } from './routes/_authenticated/tech/route'
+import { Route as TechLoginRouteImport } from './routes/tech_.login'
+import { Route as AuthenticatedOfficeAccountRouteImport } from './routes/_authenticated/_office/account'
+import { Route as AuthenticatedOfficeAnalyticsRouteImport } from './routes/_authenticated/_office/analytics'
+import { Route as AuthenticatedOfficeDashboardRouteImport } from './routes/_authenticated/_office/dashboard'
+import { Route as AuthenticatedOfficeDispatchRouteImport } from './routes/_authenticated/_office/dispatch'
+import { Route as AuthenticatedOfficeImportRouteImport } from './routes/_authenticated/_office/import'
+import { Route as AuthenticatedOfficePriceBookRouteImport } from './routes/_authenticated/_office/price-book'
+import { Route as AuthenticatedOfficeSearchRouteImport } from './routes/_authenticated/_office/search'
+import { Route as AuthenticatedOfficeSettingsRouteImport } from './routes/_authenticated/_office/settings'
+import { Route as AuthenticatedTechIndexRouteImport } from './routes/_authenticated/tech/index'
+import { Route as AuthenticatedTechCustomersRouteImport } from './routes/_authenticated/tech/customers'
+import { Route as AuthenticatedTechNotificationsRouteImport } from './routes/_authenticated/tech/notifications'
+import { Route as AuthenticatedTechSettingsRouteImport } from './routes/_authenticated/tech/settings'
+import { Route as AuthenticatedOfficeCustomersIndexRouteImport } from './routes/_authenticated/_office/customers.index'
+import { Route as AuthenticatedOfficeCustomersIdRouteImport } from './routes/_authenticated/_office/customers.$id'
+import { Route as AuthenticatedOfficeEquipmentIndexRouteImport } from './routes/_authenticated/_office/equipment.index'
+import { Route as AuthenticatedOfficeEquipmentIdRouteImport } from './routes/_authenticated/_office/equipment.$id'
+import { Route as AuthenticatedOfficeSitesIdRouteImport } from './routes/_authenticated/_office/sites.$id'
+import { Route as AuthenticatedOfficeWorkOrdersIndexRouteImport } from './routes/_authenticated/_office/work-orders.index'
+import { Route as AuthenticatedOfficeWorkOrdersIdRouteImport } from './routes/_authenticated/_office/work-orders.$id'
+import { Route as AuthenticatedOfficeWorkOrdersNewRouteImport } from './routes/_authenticated/_office/work-orders.new'
+import { Route as AuthenticatedPrintWoIdRouteImport } from './routes/_authenticated/print.wo.$id'
+import { Route as AuthenticatedTechJobsIdRouteImport } from './routes/_authenticated/tech/jobs.$id'
+import { Route as AuthenticatedTechSitesIdRouteImport } from './routes/_authenticated/tech/sites.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivateRoute = ActivateRouteImport.update({
+  id: '/activate',
+  path: '/activate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MfaRoute = MfaRouteImport.update({
+  id: '/mfa',
+  path: '/mfa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedOfficeRouteRoute =
+  AuthenticatedOfficeRouteRouteImport.update({
+    id: '/_office',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPendingRoute = AuthenticatedPendingRouteImport.update({
+  id: '/pending',
+  path: '/pending',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTechRouteRoute = AuthenticatedTechRouteRouteImport.update({
+  id: '/tech',
+  path: '/tech',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const TechLoginRoute = TechLoginRouteImport.update({
+  id: '/tech_/login',
+  path: '/tech/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedOfficeAccountRoute =
+  AuthenticatedOfficeAccountRouteImport.update({
+    id: '/account',
+    path: '/account',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeAnalyticsRoute =
+  AuthenticatedOfficeAnalyticsRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeDashboardRoute =
+  AuthenticatedOfficeDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeDispatchRoute =
+  AuthenticatedOfficeDispatchRouteImport.update({
+    id: '/dispatch',
+    path: '/dispatch',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeImportRoute =
+  AuthenticatedOfficeImportRouteImport.update({
+    id: '/import',
+    path: '/import',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficePriceBookRoute =
+  AuthenticatedOfficePriceBookRouteImport.update({
+    id: '/price-book',
+    path: '/price-book',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeSearchRoute =
+  AuthenticatedOfficeSearchRouteImport.update({
+    id: '/search',
+    path: '/search',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeSettingsRoute =
+  AuthenticatedOfficeSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedTechIndexRoute = AuthenticatedTechIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedTechRouteRoute,
+} as any)
+const AuthenticatedTechCustomersRoute =
+  AuthenticatedTechCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => AuthenticatedTechRouteRoute,
+  } as any)
+const AuthenticatedTechNotificationsRoute =
+  AuthenticatedTechNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedTechRouteRoute,
+  } as any)
+const AuthenticatedTechSettingsRoute =
+  AuthenticatedTechSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedTechRouteRoute,
+  } as any)
+const AuthenticatedOfficeCustomersIndexRoute =
+  AuthenticatedOfficeCustomersIndexRouteImport.update({
+    id: '/customers/',
+    path: '/customers/',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeCustomersIdRoute =
+  AuthenticatedOfficeCustomersIdRouteImport.update({
+    id: '/customers/$id',
+    path: '/customers/$id',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeEquipmentIndexRoute =
+  AuthenticatedOfficeEquipmentIndexRouteImport.update({
+    id: '/equipment/',
+    path: '/equipment/',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeEquipmentIdRoute =
+  AuthenticatedOfficeEquipmentIdRouteImport.update({
+    id: '/equipment/$id',
+    path: '/equipment/$id',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeSitesIdRoute =
+  AuthenticatedOfficeSitesIdRouteImport.update({
+    id: '/sites/$id',
+    path: '/sites/$id',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeWorkOrdersIndexRoute =
+  AuthenticatedOfficeWorkOrdersIndexRouteImport.update({
+    id: '/work-orders/',
+    path: '/work-orders/',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeWorkOrdersIdRoute =
+  AuthenticatedOfficeWorkOrdersIdRouteImport.update({
+    id: '/work-orders/$id',
+    path: '/work-orders/$id',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeWorkOrdersNewRoute =
+  AuthenticatedOfficeWorkOrdersNewRouteImport.update({
+    id: '/work-orders/new',
+    path: '/work-orders/new',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedPrintWoIdRoute = AuthenticatedPrintWoIdRouteImport.update({
+  id: '/print/wo/$id',
+  path: '/print/wo/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTechJobsIdRoute = AuthenticatedTechJobsIdRouteImport.update({
+  id: '/jobs/$id',
+  path: '/jobs/$id',
+  getParentRoute: () => AuthenticatedTechRouteRoute,
+} as any)
+const AuthenticatedTechSitesIdRoute =
+  AuthenticatedTechSitesIdRouteImport.update({
+    id: '/sites/$id',
+    path: '/sites/$id',
+    getParentRoute: () => AuthenticatedTechRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/activate': typeof ActivateRoute
+  '/auth': typeof AuthRoute
+  '/mfa': typeof MfaRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/tech': typeof AuthenticatedTechRouteRouteWithChildren
+  '/pending': typeof AuthenticatedPendingRoute
+  '/tech/login': typeof TechLoginRoute
+  '/account': typeof AuthenticatedOfficeAccountRoute
+  '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
+  '/dashboard': typeof AuthenticatedOfficeDashboardRoute
+  '/dispatch': typeof AuthenticatedOfficeDispatchRoute
+  '/import': typeof AuthenticatedOfficeImportRoute
+  '/price-book': typeof AuthenticatedOfficePriceBookRoute
+  '/search': typeof AuthenticatedOfficeSearchRoute
+  '/settings': typeof AuthenticatedOfficeSettingsRoute
+  '/tech/customers': typeof AuthenticatedTechCustomersRoute
+  '/tech/notifications': typeof AuthenticatedTechNotificationsRoute
+  '/tech/settings': typeof AuthenticatedTechSettingsRoute
+  '/tech/': typeof AuthenticatedTechIndexRoute
+  '/customers/$id': typeof AuthenticatedOfficeCustomersIdRoute
+  '/equipment/$id': typeof AuthenticatedOfficeEquipmentIdRoute
+  '/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
+  '/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
+  '/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
+  '/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
+  '/tech/sites/$id': typeof AuthenticatedTechSitesIdRoute
+  '/customers/': typeof AuthenticatedOfficeCustomersIndexRoute
+  '/equipment/': typeof AuthenticatedOfficeEquipmentIndexRoute
+  '/work-orders/': typeof AuthenticatedOfficeWorkOrdersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activate': typeof ActivateRoute
+  '/auth': typeof AuthRoute
+  '/mfa': typeof MfaRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/pending': typeof AuthenticatedPendingRoute
+  '/tech/login': typeof TechLoginRoute
+  '/account': typeof AuthenticatedOfficeAccountRoute
+  '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
+  '/dashboard': typeof AuthenticatedOfficeDashboardRoute
+  '/dispatch': typeof AuthenticatedOfficeDispatchRoute
+  '/import': typeof AuthenticatedOfficeImportRoute
+  '/price-book': typeof AuthenticatedOfficePriceBookRoute
+  '/search': typeof AuthenticatedOfficeSearchRoute
+  '/settings': typeof AuthenticatedOfficeSettingsRoute
+  '/tech/customers': typeof AuthenticatedTechCustomersRoute
+  '/tech/notifications': typeof AuthenticatedTechNotificationsRoute
+  '/tech/settings': typeof AuthenticatedTechSettingsRoute
+  '/tech': typeof AuthenticatedTechIndexRoute
+  '/customers/$id': typeof AuthenticatedOfficeCustomersIdRoute
+  '/equipment/$id': typeof AuthenticatedOfficeEquipmentIdRoute
+  '/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
+  '/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
+  '/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
+  '/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
+  '/tech/sites/$id': typeof AuthenticatedTechSitesIdRoute
+  '/customers': typeof AuthenticatedOfficeCustomersIndexRoute
+  '/equipment': typeof AuthenticatedOfficeEquipmentIndexRoute
+  '/work-orders': typeof AuthenticatedOfficeWorkOrdersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/activate': typeof ActivateRoute
+  '/auth': typeof AuthRoute
+  '/mfa': typeof MfaRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/_office': typeof AuthenticatedOfficeRouteRouteWithChildren
+  '/_authenticated/tech': typeof AuthenticatedTechRouteRouteWithChildren
+  '/_authenticated/pending': typeof AuthenticatedPendingRoute
+  '/tech_/login': typeof TechLoginRoute
+  '/_authenticated/_office/account': typeof AuthenticatedOfficeAccountRoute
+  '/_authenticated/_office/analytics': typeof AuthenticatedOfficeAnalyticsRoute
+  '/_authenticated/_office/dashboard': typeof AuthenticatedOfficeDashboardRoute
+  '/_authenticated/_office/dispatch': typeof AuthenticatedOfficeDispatchRoute
+  '/_authenticated/_office/import': typeof AuthenticatedOfficeImportRoute
+  '/_authenticated/_office/price-book': typeof AuthenticatedOfficePriceBookRoute
+  '/_authenticated/_office/search': typeof AuthenticatedOfficeSearchRoute
+  '/_authenticated/_office/settings': typeof AuthenticatedOfficeSettingsRoute
+  '/_authenticated/tech/customers': typeof AuthenticatedTechCustomersRoute
+  '/_authenticated/tech/notifications': typeof AuthenticatedTechNotificationsRoute
+  '/_authenticated/tech/settings': typeof AuthenticatedTechSettingsRoute
+  '/_authenticated/tech/': typeof AuthenticatedTechIndexRoute
+  '/_authenticated/_office/customers/$id': typeof AuthenticatedOfficeCustomersIdRoute
+  '/_authenticated/_office/equipment/$id': typeof AuthenticatedOfficeEquipmentIdRoute
+  '/_authenticated/_office/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
+  '/_authenticated/_office/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
+  '/_authenticated/_office/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/_authenticated/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
+  '/_authenticated/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
+  '/_authenticated/tech/sites/$id': typeof AuthenticatedTechSitesIdRoute
+  '/_authenticated/_office/customers/': typeof AuthenticatedOfficeCustomersIndexRoute
+  '/_authenticated/_office/equipment/': typeof AuthenticatedOfficeEquipmentIndexRoute
+  '/_authenticated/_office/work-orders/': typeof AuthenticatedOfficeWorkOrdersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/activate'
+    | '/auth'
+    | '/mfa'
+    | '/reset-password'
+    | '/tech'
+    | '/pending'
+    | '/tech/login'
+    | '/account'
+    | '/analytics'
+    | '/dashboard'
+    | '/dispatch'
+    | '/import'
+    | '/price-book'
+    | '/search'
+    | '/settings'
+    | '/tech/customers'
+    | '/tech/notifications'
+    | '/tech/settings'
+    | '/tech/'
+    | '/customers/$id'
+    | '/equipment/$id'
+    | '/sites/$id'
+    | '/work-orders/$id'
+    | '/work-orders/new'
+    | '/print/wo/$id'
+    | '/tech/jobs/$id'
+    | '/tech/sites/$id'
+    | '/customers/'
+    | '/equipment/'
+    | '/work-orders/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/activate'
+    | '/auth'
+    | '/mfa'
+    | '/reset-password'
+    | '/pending'
+    | '/tech/login'
+    | '/account'
+    | '/analytics'
+    | '/dashboard'
+    | '/dispatch'
+    | '/import'
+    | '/price-book'
+    | '/search'
+    | '/settings'
+    | '/tech/customers'
+    | '/tech/notifications'
+    | '/tech/settings'
+    | '/tech'
+    | '/customers/$id'
+    | '/equipment/$id'
+    | '/sites/$id'
+    | '/work-orders/$id'
+    | '/work-orders/new'
+    | '/print/wo/$id'
+    | '/tech/jobs/$id'
+    | '/tech/sites/$id'
+    | '/customers'
+    | '/equipment'
+    | '/work-orders'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/activate'
+    | '/auth'
+    | '/mfa'
+    | '/reset-password'
+    | '/_authenticated/_office'
+    | '/_authenticated/tech'
+    | '/_authenticated/pending'
+    | '/tech_/login'
+    | '/_authenticated/_office/account'
+    | '/_authenticated/_office/analytics'
+    | '/_authenticated/_office/dashboard'
+    | '/_authenticated/_office/dispatch'
+    | '/_authenticated/_office/import'
+    | '/_authenticated/_office/price-book'
+    | '/_authenticated/_office/search'
+    | '/_authenticated/_office/settings'
+    | '/_authenticated/tech/customers'
+    | '/_authenticated/tech/notifications'
+    | '/_authenticated/tech/settings'
+    | '/_authenticated/tech/'
+    | '/_authenticated/_office/customers/$id'
+    | '/_authenticated/_office/equipment/$id'
+    | '/_authenticated/_office/sites/$id'
+    | '/_authenticated/_office/work-orders/$id'
+    | '/_authenticated/_office/work-orders/new'
+    | '/_authenticated/print/wo/$id'
+    | '/_authenticated/tech/jobs/$id'
+    | '/_authenticated/tech/sites/$id'
+    | '/_authenticated/_office/customers/'
+    | '/_authenticated/_office/equipment/'
+    | '/_authenticated/_office/work-orders/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ActivateRoute: typeof ActivateRoute
+  AuthRoute: typeof AuthRoute
+  MfaRoute: typeof MfaRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  TechLoginRoute: typeof TechLoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +451,330 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activate': {
+      id: '/activate'
+      path: '/activate'
+      fullPath: '/activate'
+      preLoaderRoute: typeof ActivateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mfa': {
+      id: '/mfa'
+      path: '/mfa'
+      fullPath: '/mfa'
+      preLoaderRoute: typeof MfaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_office': {
+      id: '/_authenticated/_office'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedOfficeRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pending': {
+      id: '/_authenticated/pending'
+      path: '/pending'
+      fullPath: '/pending'
+      preLoaderRoute: typeof AuthenticatedPendingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tech': {
+      id: '/_authenticated/tech'
+      path: '/tech'
+      fullPath: '/tech'
+      preLoaderRoute: typeof AuthenticatedTechRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/tech_/login': {
+      id: '/tech_/login'
+      path: '/tech/login'
+      fullPath: '/tech/login'
+      preLoaderRoute: typeof TechLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_office/account': {
+      id: '/_authenticated/_office/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedOfficeAccountRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/analytics': {
+      id: '/_authenticated/_office/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AuthenticatedOfficeAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/dashboard': {
+      id: '/_authenticated/_office/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedOfficeDashboardRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/dispatch': {
+      id: '/_authenticated/_office/dispatch'
+      path: '/dispatch'
+      fullPath: '/dispatch'
+      preLoaderRoute: typeof AuthenticatedOfficeDispatchRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/import': {
+      id: '/_authenticated/_office/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AuthenticatedOfficeImportRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/price-book': {
+      id: '/_authenticated/_office/price-book'
+      path: '/price-book'
+      fullPath: '/price-book'
+      preLoaderRoute: typeof AuthenticatedOfficePriceBookRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/search': {
+      id: '/_authenticated/_office/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AuthenticatedOfficeSearchRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/settings': {
+      id: '/_authenticated/_office/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedOfficeSettingsRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/tech/': {
+      id: '/_authenticated/tech/'
+      path: '/'
+      fullPath: '/tech/'
+      preLoaderRoute: typeof AuthenticatedTechIndexRouteImport
+      parentRoute: typeof AuthenticatedTechRouteRoute
+    }
+    '/_authenticated/tech/customers': {
+      id: '/_authenticated/tech/customers'
+      path: '/customers'
+      fullPath: '/tech/customers'
+      preLoaderRoute: typeof AuthenticatedTechCustomersRouteImport
+      parentRoute: typeof AuthenticatedTechRouteRoute
+    }
+    '/_authenticated/tech/notifications': {
+      id: '/_authenticated/tech/notifications'
+      path: '/notifications'
+      fullPath: '/tech/notifications'
+      preLoaderRoute: typeof AuthenticatedTechNotificationsRouteImport
+      parentRoute: typeof AuthenticatedTechRouteRoute
+    }
+    '/_authenticated/tech/settings': {
+      id: '/_authenticated/tech/settings'
+      path: '/settings'
+      fullPath: '/tech/settings'
+      preLoaderRoute: typeof AuthenticatedTechSettingsRouteImport
+      parentRoute: typeof AuthenticatedTechRouteRoute
+    }
+    '/_authenticated/_office/customers/': {
+      id: '/_authenticated/_office/customers/'
+      path: '/customers'
+      fullPath: '/customers/'
+      preLoaderRoute: typeof AuthenticatedOfficeCustomersIndexRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/customers/$id': {
+      id: '/_authenticated/_office/customers/$id'
+      path: '/customers/$id'
+      fullPath: '/customers/$id'
+      preLoaderRoute: typeof AuthenticatedOfficeCustomersIdRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/equipment/': {
+      id: '/_authenticated/_office/equipment/'
+      path: '/equipment'
+      fullPath: '/equipment/'
+      preLoaderRoute: typeof AuthenticatedOfficeEquipmentIndexRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/equipment/$id': {
+      id: '/_authenticated/_office/equipment/$id'
+      path: '/equipment/$id'
+      fullPath: '/equipment/$id'
+      preLoaderRoute: typeof AuthenticatedOfficeEquipmentIdRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/sites/$id': {
+      id: '/_authenticated/_office/sites/$id'
+      path: '/sites/$id'
+      fullPath: '/sites/$id'
+      preLoaderRoute: typeof AuthenticatedOfficeSitesIdRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/work-orders/': {
+      id: '/_authenticated/_office/work-orders/'
+      path: '/work-orders'
+      fullPath: '/work-orders/'
+      preLoaderRoute: typeof AuthenticatedOfficeWorkOrdersIndexRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/work-orders/$id': {
+      id: '/_authenticated/_office/work-orders/$id'
+      path: '/work-orders/$id'
+      fullPath: '/work-orders/$id'
+      preLoaderRoute: typeof AuthenticatedOfficeWorkOrdersIdRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/work-orders/new': {
+      id: '/_authenticated/_office/work-orders/new'
+      path: '/work-orders/new'
+      fullPath: '/work-orders/new'
+      preLoaderRoute: typeof AuthenticatedOfficeWorkOrdersNewRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/print/wo/$id': {
+      id: '/_authenticated/print/wo/$id'
+      path: '/print/wo/$id'
+      fullPath: '/print/wo/$id'
+      preLoaderRoute: typeof AuthenticatedPrintWoIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tech/jobs/$id': {
+      id: '/_authenticated/tech/jobs/$id'
+      path: '/jobs/$id'
+      fullPath: '/tech/jobs/$id'
+      preLoaderRoute: typeof AuthenticatedTechJobsIdRouteImport
+      parentRoute: typeof AuthenticatedTechRouteRoute
+    }
+    '/_authenticated/tech/sites/$id': {
+      id: '/_authenticated/tech/sites/$id'
+      path: '/sites/$id'
+      fullPath: '/tech/sites/$id'
+      preLoaderRoute: typeof AuthenticatedTechSitesIdRouteImport
+      parentRoute: typeof AuthenticatedTechRouteRoute
+    }
   }
 }
 
+interface AuthenticatedOfficeRouteRouteChildren {
+  AuthenticatedOfficeAccountRoute: typeof AuthenticatedOfficeAccountRoute
+  AuthenticatedOfficeAnalyticsRoute: typeof AuthenticatedOfficeAnalyticsRoute
+  AuthenticatedOfficeDashboardRoute: typeof AuthenticatedOfficeDashboardRoute
+  AuthenticatedOfficeDispatchRoute: typeof AuthenticatedOfficeDispatchRoute
+  AuthenticatedOfficeImportRoute: typeof AuthenticatedOfficeImportRoute
+  AuthenticatedOfficePriceBookRoute: typeof AuthenticatedOfficePriceBookRoute
+  AuthenticatedOfficeSearchRoute: typeof AuthenticatedOfficeSearchRoute
+  AuthenticatedOfficeSettingsRoute: typeof AuthenticatedOfficeSettingsRoute
+  AuthenticatedOfficeCustomersIdRoute: typeof AuthenticatedOfficeCustomersIdRoute
+  AuthenticatedOfficeEquipmentIdRoute: typeof AuthenticatedOfficeEquipmentIdRoute
+  AuthenticatedOfficeSitesIdRoute: typeof AuthenticatedOfficeSitesIdRoute
+  AuthenticatedOfficeWorkOrdersIdRoute: typeof AuthenticatedOfficeWorkOrdersIdRoute
+  AuthenticatedOfficeWorkOrdersNewRoute: typeof AuthenticatedOfficeWorkOrdersNewRoute
+  AuthenticatedOfficeCustomersIndexRoute: typeof AuthenticatedOfficeCustomersIndexRoute
+  AuthenticatedOfficeEquipmentIndexRoute: typeof AuthenticatedOfficeEquipmentIndexRoute
+  AuthenticatedOfficeWorkOrdersIndexRoute: typeof AuthenticatedOfficeWorkOrdersIndexRoute
+}
+
+const AuthenticatedOfficeRouteRouteChildren: AuthenticatedOfficeRouteRouteChildren =
+  {
+    AuthenticatedOfficeAccountRoute: AuthenticatedOfficeAccountRoute,
+    AuthenticatedOfficeAnalyticsRoute: AuthenticatedOfficeAnalyticsRoute,
+    AuthenticatedOfficeDashboardRoute: AuthenticatedOfficeDashboardRoute,
+    AuthenticatedOfficeDispatchRoute: AuthenticatedOfficeDispatchRoute,
+    AuthenticatedOfficeImportRoute: AuthenticatedOfficeImportRoute,
+    AuthenticatedOfficePriceBookRoute: AuthenticatedOfficePriceBookRoute,
+    AuthenticatedOfficeSearchRoute: AuthenticatedOfficeSearchRoute,
+    AuthenticatedOfficeSettingsRoute: AuthenticatedOfficeSettingsRoute,
+    AuthenticatedOfficeCustomersIdRoute: AuthenticatedOfficeCustomersIdRoute,
+    AuthenticatedOfficeEquipmentIdRoute: AuthenticatedOfficeEquipmentIdRoute,
+    AuthenticatedOfficeSitesIdRoute: AuthenticatedOfficeSitesIdRoute,
+    AuthenticatedOfficeWorkOrdersIdRoute: AuthenticatedOfficeWorkOrdersIdRoute,
+    AuthenticatedOfficeWorkOrdersNewRoute:
+      AuthenticatedOfficeWorkOrdersNewRoute,
+    AuthenticatedOfficeCustomersIndexRoute:
+      AuthenticatedOfficeCustomersIndexRoute,
+    AuthenticatedOfficeEquipmentIndexRoute:
+      AuthenticatedOfficeEquipmentIndexRoute,
+    AuthenticatedOfficeWorkOrdersIndexRoute:
+      AuthenticatedOfficeWorkOrdersIndexRoute,
+  }
+
+const AuthenticatedOfficeRouteRouteWithChildren =
+  AuthenticatedOfficeRouteRoute._addFileChildren(
+    AuthenticatedOfficeRouteRouteChildren,
+  )
+
+interface AuthenticatedTechRouteRouteChildren {
+  AuthenticatedTechCustomersRoute: typeof AuthenticatedTechCustomersRoute
+  AuthenticatedTechNotificationsRoute: typeof AuthenticatedTechNotificationsRoute
+  AuthenticatedTechSettingsRoute: typeof AuthenticatedTechSettingsRoute
+  AuthenticatedTechIndexRoute: typeof AuthenticatedTechIndexRoute
+  AuthenticatedTechJobsIdRoute: typeof AuthenticatedTechJobsIdRoute
+  AuthenticatedTechSitesIdRoute: typeof AuthenticatedTechSitesIdRoute
+}
+
+const AuthenticatedTechRouteRouteChildren: AuthenticatedTechRouteRouteChildren =
+  {
+    AuthenticatedTechCustomersRoute: AuthenticatedTechCustomersRoute,
+    AuthenticatedTechNotificationsRoute: AuthenticatedTechNotificationsRoute,
+    AuthenticatedTechSettingsRoute: AuthenticatedTechSettingsRoute,
+    AuthenticatedTechIndexRoute: AuthenticatedTechIndexRoute,
+    AuthenticatedTechJobsIdRoute: AuthenticatedTechJobsIdRoute,
+    AuthenticatedTechSitesIdRoute: AuthenticatedTechSitesIdRoute,
+  }
+
+const AuthenticatedTechRouteRouteWithChildren =
+  AuthenticatedTechRouteRoute._addFileChildren(
+    AuthenticatedTechRouteRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedOfficeRouteRoute: typeof AuthenticatedOfficeRouteRouteWithChildren
+  AuthenticatedTechRouteRoute: typeof AuthenticatedTechRouteRouteWithChildren
+  AuthenticatedPendingRoute: typeof AuthenticatedPendingRoute
+  AuthenticatedPrintWoIdRoute: typeof AuthenticatedPrintWoIdRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedOfficeRouteRoute: AuthenticatedOfficeRouteRouteWithChildren,
+  AuthenticatedTechRouteRoute: AuthenticatedTechRouteRouteWithChildren,
+  AuthenticatedPendingRoute: AuthenticatedPendingRoute,
+  AuthenticatedPrintWoIdRoute: AuthenticatedPrintWoIdRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ActivateRoute: ActivateRoute,
+  AuthRoute: AuthRoute,
+  MfaRoute: MfaRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  TechLoginRoute: TechLoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

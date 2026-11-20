@@ -30,3 +30,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local credentials and environment
+.env
+.env.*
+!.env.example
+
+# Generated caches and local project metadata
+*.tsbuildinfo
+.oj-cache/
+.lovable/

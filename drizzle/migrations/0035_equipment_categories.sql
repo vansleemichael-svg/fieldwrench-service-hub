@@ -1,0 +1,12 @@
+CREATE TYPE public.equipment_category AS ENUM ('hvac','exhaust','refrigeration','hot_side');
+CREATE FUNCTION public.suggest_equipment_category(_text text) RETURNS public.equipment_category LANGUAGE sql IMMUTABLE SET search_path=public AS $$ SELECT CASE WHEN lower(coalesce(_text,'')) ~ '(hood|exhaust|make.?up air)' THEN 'exhaust'::public.equipment_category WHEN lower(coalesce(_text,'')) ~ '(walk.?in|reach.?in|ice machine|refrigerat|freezer|cooler)' THEN 'refrigeration'::public.equipment_category WHEN lower(coalesce(_text,'')) ~ '(fryer|oven|grill|toaster|griddle|warmer|cooking|heated equipment|hot side|steam table)' THEN 'hot_side'::public.equipment_category WHEN lower(coalesce(_text,'')) ~ '(rtu|rooftop|split|furnace|heat pump|air handler|condenser|boiler|thermostat|hvac|air condition)' THEN 'hvac'::public.equipment_category ELSE NULL END $$;
+REVOKE ALL ON FUNCTION public.suggest_equipment_category(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.suggest_equipment_category(text) TO authenticated,service_role;
+ALTER TABLE public.equipment ADD COLUMN category public.equipment_category NOT NULL DEFAULT 'hvac', ADD COLUMN category_review boolean NOT NULL DEFAULT false;
+ALTER TABLE public.equipment DISABLE TRIGGER t3;
+ALTER TABLE public.equipment DISABLE TRIGGER audit_changes;
+UPDATE public.equipment SET category=coalesce(public.suggest_equipment_category(equipment_type),public.suggest_equipment_category(name),'hvac'),category_review=coalesce(public.suggest_equipment_category(equipment_type),public.suggest_equipment_category(name)) IS NULL;
+ALTER TABLE public.equipment ENABLE TRIGGER t3;
+ALTER TABLE public.equipment ENABLE TRIGGER audit_changes;
+CREATE INDEX equipment_category_location_idx ON public.equipment(category,location_id);
+COMMENT ON COLUMN public.equipment.category_review IS 'Unclear legacy categorization; office should review HVAC fallback. Category edits are audited by existing audit_changes trigger.';

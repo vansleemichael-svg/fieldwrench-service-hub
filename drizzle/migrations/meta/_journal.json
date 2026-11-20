@@ -1,0 +1,272 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793098581666,
+      "tag": "0000_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793098746955,
+      "tag": "0001_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793100234646,
+      "tag": "0002_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793100333098,
+      "tag": "0003_wintac_alignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793100446321,
+      "tag": "0004_wintac_demo_seed",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793100591127,
+      "tag": "0005_process_document",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793101824467,
+      "tag": "0006_user_tech_colors_prefs",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793102269027,
+      "tag": "0007_display_prefs",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793102695562,
+      "tag": "0008_restrict_lookup_reads_to_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793102845022,
+      "tag": "0009_invite_only_signup",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793103184821,
+      "tag": "0010_require_aal2_when_mfa_enrolled",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793105535225,
+      "tag": "0011_checkin_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793107281602,
+      "tag": "0012_profile_usernames",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793107377029,
+      "tag": "0013_allow_admin_created_confirmed_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793107523723,
+      "tag": "0014_signup_gate_via_auth_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793107612510,
+      "tag": "0015_add_owner_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793107685050,
+      "tag": "0016_permissions_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793107705594,
+      "tag": "0017_drop_leftover_admin_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793114779089,
+      "tag": "0018_dispatch_atomic_unassign_restore",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793116862149,
+      "tag": "0019_unique_employee_account_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793117262988,
+      "tag": "0020_profile_deactivated_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793117628196,
+      "tag": "0021_equipment_building_location_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793118124013,
+      "tag": "0022_user_density_pref",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793119816175,
+      "tag": "0023_fix_guard_money_add_wo_title_equipment_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793120124459,
+      "tag": "0024_delete_work_order_fn",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793120867590,
+      "tag": "0025_delete_work_order_no_storage_sql",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793121100557,
+      "tag": "0026_log_assignment_guard_deleted_wo",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793135278966,
+      "tag": "0027_login_session_context",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793136106000,
+      "tag": "0028_tighten_function_execute_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1793136133448,
+      "tag": "0029_revoke_public_execute_security_definer",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1793140990459,
+      "tag": "0030_technician_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793143043416,
+      "tag": "0031_notification_address_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793143120583,
+      "tag": "0032_atomic_assistant_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793146508434,
+      "tag": "0033_assistant_nullable_input",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793187461896,
+      "tag": "0034_wo_ai_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793227278328,
+      "tag": "0035_equipment_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793227850378,
+      "tag": "0036_optional_signature_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793291989592,
+      "tag": "0037_job_drive_times",
+      "breakpoints": true
+    }
+  ]
+}
