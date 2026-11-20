@@ -12,7 +12,9 @@ export function LoginCard({ subtitle, children }: { subtitle: string; children: 
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <BrandMark className="h-10 w-10 rounded-xl" />
           <p className="text-base font-extrabold tracking-tight">{BRAND.name}</p>
-          <p className="-mt-1.5 text-xs text-muted-foreground">{BRAND.company}</p>
+          {BRAND.company !== BRAND.name && (
+            <p className="-mt-1.5 text-xs text-muted-foreground">{BRAND.company}</p>
+          )}
           <h1 className="text-lg font-semibold">{subtitle}</h1>
         </div>
         {children}
