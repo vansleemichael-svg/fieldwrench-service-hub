@@ -134,11 +134,13 @@ export function TimeMaterial({ wo, readOnly, large }: { wo: WoDetail; readOnly?:
 }
 
 function RowActions({ readOnly, onView, onEdit, onDelete, armed }: { readOnly?: boolean | undefined; armed?: boolean; onView: () => void; onEdit: () => void; onDelete: () => void }) {
+  const { data: me } = useMe();
+  const canDelete = !!me?.can("delete_financials");
   return (
     <div className="flex justify-end gap-0.5">
       {!readOnly && <button aria-label="Edit line" onClick={onEdit} className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><Pencil className="h-4 w-4" /></button>}
       <button aria-label="View line" onClick={onView} className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><Eye className="h-4 w-4" /></button>
-      {!readOnly && (armed
+      {!readOnly && canDelete && (armed
         ? <button onClick={onDelete} className="rounded bg-destructive px-2 py-1 text-xs font-medium text-destructive-foreground">Delete?</button>
         : <button aria-label="Delete line" onClick={onDelete} className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"><Trash2 className="h-4 w-4" /></button>)}
     </div>

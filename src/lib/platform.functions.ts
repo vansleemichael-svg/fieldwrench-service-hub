@@ -51,3 +51,45 @@ async function inviteOwner(cid: string, name: string, email: string, redirectTo:
   if (rErr) throw new Error(rErr.message);
   await supabaseAdmin.from("platform_audit_log").insert({ actor, company_id: cid, action: "invite_owner", details: { email } });
 }
+
+const InviteInput = z.object({ companyId: z.string().uuid(), userId: z.string().uuid(), redirectTo: z.string().url().max(500) });
+
+/** Pending invite = member of this company who was invited and has never signed in. */
+async function pendingInvite(companyId: string, userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
+  const user = u?.user;
+  if (!user || !user.invited_at || user.last_sign_in_at) throw new Error("That invite was already accepted");
+  const { data: inCompany } = await supabaseAdmin.from("profiles").select("id").eq("id", userId).eq("company_id", companyId).maybeSingle();
+  const { data: roleRow } = await supabaseAdmin.from("user_roles").select("user_id").eq("user_id", userId).eq("company_id", companyId).maybeSingle();
+  if (!inCompany && !roleRow) throw new Error("That person isn't in this company");
+  return { supabaseAdmin, user };
+}
+
+/** Webmaster only: email the invite link again. */
+export const platformResendInvite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => InviteInput.parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("is_platform_admin", { _user_id: context.userId });
+    if (!isAdmin) throw new Error("Only the platform administrator can do this");
+    const { supabaseAdmin, user } = await pendingInvite(data.companyId, data.userId);
+    const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(user.email!, { redirectTo: data.redirectTo });
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("platform_audit_log").insert({ actor: context.userId, company_id: data.companyId, action: "resend_invite", details: { email: user.email } });
+    return { ok: true as const };
+  });
+
+/** Webmaster only: cancel an invite that was never accepted (removes the unused account). */
+export const platformRevokeInvite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => InviteInput.omit({ redirectTo: true }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("is_platform_admin", { _user_id: context.userId });
+    if (!isAdmin) throw new Error("Only the platform administrator can do this");
+    const { supabaseAdmin, user } = await pendingInvite(data.companyId, data.userId);
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(user.id);
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("platform_audit_log").insert({ actor: context.userId, company_id: data.companyId, action: "revoke_invite", details: { email: user.email } });
+    return { ok: true as const };
+  });

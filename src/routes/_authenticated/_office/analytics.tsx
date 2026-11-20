@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { PinnedTabsList, pinnedTrigger } from "@/components/fw/PinnedTabs";
-import { requirePermission, useMe, useSettings } from "@/lib/auth";
+import { currentCompanyId, requirePermission, useMe, useSettings } from "@/lib/auth";
 import { useEmployees, useJobGroups } from "@/lib/data";
 import { fmtMoney, toDateKey } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -46,7 +46,7 @@ function useAnalyticsData(from: string, to: string) {
         supabase.from("payments").select("amount,created_at,payment_references(name)").gte("created_at", from).lte("created_at", `${to}T23:59:59`).limit(5000),
         supabase.from("time_clock_entries").select("employee_id,started_at,ended_at").eq("kind", "work").gte("started_at", from).lte("started_at", `${to}T23:59:59`).limit(10000),
         supabase.from("equipment").select("id,category,equipment_type,manufacturer,model,install_date,status,locations(label,address)").limit(10000),
-        supabase.from("finance_settings").select("labor_cost_rate").maybeSingle(),
+        currentCompanyId().then((cid) => supabase.from("finance_settings").select("labor_cost_rate").eq("company_id", cid).maybeSingle()),
       ]);
       if (wo.error) throw wo.error;
       const jobs: AJob[] = (wo.data ?? []).map((w) => ({

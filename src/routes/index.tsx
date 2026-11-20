@@ -1,3 +1,4 @@
+import { CompanyField } from "@/components/fw/CompanyField";
 import { employeeSignIn } from "@/lib/employee-login.functions";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -48,9 +49,6 @@ function OfficeLogin() {
   const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // "Create account" exists only to set up the very first (admin) account; afterwards admins send activation emails.
-  const [signupOpen, setSignupOpen] = useState(false);
-  useEffect(() => { supabase.rpc("signup_open").then(({ data }) => { setSignupOpen(data === true); if (data !== true) setMode((m) => (m === "up" ? "in" : m)); }); }, []);
 
   async function submit(fd: FormData) {
     if (busy) return;
@@ -74,8 +72,8 @@ function OfficeLogin() {
         if (!data.session) { setNotice("Check your email to confirm your account, then sign in."); return; }
       } else {
         if (isUsername) {
-          const r = await employeeSignIn({ data: { code: e.data, password: p.data } });
-          if (!r.ok) throw new Error("Username or password is incorrect");
+          const r = await employeeSignIn({ data: { code: e.data, password: p.data, company: String(fd.get("company") ?? "").trim() || undefined } });
+          if (!r.ok) throw new Error(r.error);
           const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
           if (error) throw error;
         } else {
@@ -103,6 +101,7 @@ function OfficeLogin() {
         </div>
       ) : (
         <form className="space-y-4" onSubmit={(ev) => { ev.preventDefault(); submit(new FormData(ev.currentTarget)); }}>
+          {mode === "in" && <CompanyField />}
           {mode === "up" && (
             <div className="space-y-1.5"><Label htmlFor="name">Full name</Label><Input id="name" name="name" autoComplete="name" className="h-11" maxLength={100} /></div>
           )}
@@ -120,7 +119,7 @@ function OfficeLogin() {
           <Button type="submit" className="h-11 w-full" disabled={busy}>{busy ? "Please wait…" : mode === "forgot" ? "Send reset link" : title}</Button>
           <p className="text-center text-xs text-muted-foreground">
             {mode === "in"
-              ? (signupOpen ? <button type="button" className="hover:text-foreground" onClick={() => setMode("up")}>First time setup? Create the admin account</button> : <span>Need an account? Ask your administrator for an activation email.</span>)
+              ? <span>Need an account? Ask your administrator for an activation email. Signing in with a username? Fill in your company too.</span>
               : <button type="button" className="hover:text-foreground" onClick={() => setMode("in")}>Back to sign in</button>}
           </p>
         </form>

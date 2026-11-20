@@ -28,6 +28,9 @@ import { Route as AuthenticatedOfficeImportRouteImport } from './routes/_authent
 import { Route as AuthenticatedOfficePriceBookRouteImport } from './routes/_authenticated/_office/price-book'
 import { Route as AuthenticatedOfficeSearchRouteImport } from './routes/_authenticated/_office/search'
 import { Route as AuthenticatedOfficeSettingsRouteImport } from './routes/_authenticated/_office/settings'
+import { Route as AuthenticatedPlatformIndexRouteImport } from './routes/_authenticated/platform.index'
+import { Route as AuthenticatedPlatformActivityRouteImport } from './routes/_authenticated/platform.activity'
+import { Route as AuthenticatedPlatformSettingsRouteImport } from './routes/_authenticated/platform.settings'
 import { Route as AuthenticatedTechIndexRouteImport } from './routes/_authenticated/tech/index'
 import { Route as AuthenticatedTechCustomersRouteImport } from './routes/_authenticated/tech/customers'
 import { Route as AuthenticatedTechNotificationsRouteImport } from './routes/_authenticated/tech/notifications'
@@ -40,6 +43,8 @@ import { Route as AuthenticatedOfficeSitesIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedOfficeWorkOrdersIndexRouteImport } from './routes/_authenticated/_office/work-orders.index'
 import { Route as AuthenticatedOfficeWorkOrdersIdRouteImport } from './routes/_authenticated/_office/work-orders.$id'
 import { Route as AuthenticatedOfficeWorkOrdersNewRouteImport } from './routes/_authenticated/_office/work-orders.new'
+import { Route as AuthenticatedPlatformCompaniesIndexRouteImport } from './routes/_authenticated/platform.companies.index'
+import { Route as AuthenticatedPlatformCompaniesIdRouteImport } from './routes/_authenticated/platform.companies.$id'
 import { Route as AuthenticatedPrintWoIdRouteImport } from './routes/_authenticated/print.wo.$id'
 import { Route as AuthenticatedTechJobsIdRouteImport } from './routes/_authenticated/tech/jobs.$id'
 import { Route as AuthenticatedTechSitesIdRouteImport } from './routes/_authenticated/tech/sites.$id'
@@ -146,6 +151,24 @@ const AuthenticatedOfficeSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedOfficeRouteRoute,
   } as any)
+const AuthenticatedPlatformIndexRoute =
+  AuthenticatedPlatformIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedPlatformRoute,
+  } as any)
+const AuthenticatedPlatformActivityRoute =
+  AuthenticatedPlatformActivityRouteImport.update({
+    id: '/activity',
+    path: '/activity',
+    getParentRoute: () => AuthenticatedPlatformRoute,
+  } as any)
+const AuthenticatedPlatformSettingsRoute =
+  AuthenticatedPlatformSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedPlatformRoute,
+  } as any)
 const AuthenticatedTechIndexRoute = AuthenticatedTechIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -217,6 +240,18 @@ const AuthenticatedOfficeWorkOrdersNewRoute =
     path: '/work-orders/new',
     getParentRoute: () => AuthenticatedOfficeRouteRoute,
   } as any)
+const AuthenticatedPlatformCompaniesIndexRoute =
+  AuthenticatedPlatformCompaniesIndexRouteImport.update({
+    id: '/companies/',
+    path: '/companies/',
+    getParentRoute: () => AuthenticatedPlatformRoute,
+  } as any)
+const AuthenticatedPlatformCompaniesIdRoute =
+  AuthenticatedPlatformCompaniesIdRouteImport.update({
+    id: '/companies/$id',
+    path: '/companies/$id',
+    getParentRoute: () => AuthenticatedPlatformRoute,
+  } as any)
 const AuthenticatedPrintWoIdRoute = AuthenticatedPrintWoIdRouteImport.update({
   id: '/print/wo/$id',
   path: '/print/wo/$id',
@@ -242,7 +277,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/tech': typeof AuthenticatedTechRouteRouteWithChildren
   '/pending': typeof AuthenticatedPendingRoute
-  '/platform': typeof AuthenticatedPlatformRoute
+  '/platform': typeof AuthenticatedPlatformRouteWithChildren
   '/tech/login': typeof TechLoginRoute
   '/account': typeof AuthenticatedOfficeAccountRoute
   '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
@@ -252,21 +287,26 @@ export interface FileRoutesByFullPath {
   '/price-book': typeof AuthenticatedOfficePriceBookRoute
   '/search': typeof AuthenticatedOfficeSearchRoute
   '/settings': typeof AuthenticatedOfficeSettingsRoute
+  '/platform/activity': typeof AuthenticatedPlatformActivityRoute
+  '/platform/settings': typeof AuthenticatedPlatformSettingsRoute
   '/tech/customers': typeof AuthenticatedTechCustomersRoute
   '/tech/notifications': typeof AuthenticatedTechNotificationsRoute
   '/tech/settings': typeof AuthenticatedTechSettingsRoute
+  '/platform/': typeof AuthenticatedPlatformIndexRoute
   '/tech/': typeof AuthenticatedTechIndexRoute
   '/customers/$id': typeof AuthenticatedOfficeCustomersIdRoute
   '/equipment/$id': typeof AuthenticatedOfficeEquipmentIdRoute
   '/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
   '/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
   '/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/platform/companies/$id': typeof AuthenticatedPlatformCompaniesIdRoute
   '/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
   '/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
   '/tech/sites/$id': typeof AuthenticatedTechSitesIdRoute
   '/customers/': typeof AuthenticatedOfficeCustomersIndexRoute
   '/equipment/': typeof AuthenticatedOfficeEquipmentIndexRoute
   '/work-orders/': typeof AuthenticatedOfficeWorkOrdersIndexRoute
+  '/platform/companies/': typeof AuthenticatedPlatformCompaniesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -275,7 +315,6 @@ export interface FileRoutesByTo {
   '/mfa': typeof MfaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/pending': typeof AuthenticatedPendingRoute
-  '/platform': typeof AuthenticatedPlatformRoute
   '/tech/login': typeof TechLoginRoute
   '/account': typeof AuthenticatedOfficeAccountRoute
   '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
@@ -285,21 +324,26 @@ export interface FileRoutesByTo {
   '/price-book': typeof AuthenticatedOfficePriceBookRoute
   '/search': typeof AuthenticatedOfficeSearchRoute
   '/settings': typeof AuthenticatedOfficeSettingsRoute
+  '/platform/activity': typeof AuthenticatedPlatformActivityRoute
+  '/platform/settings': typeof AuthenticatedPlatformSettingsRoute
   '/tech/customers': typeof AuthenticatedTechCustomersRoute
   '/tech/notifications': typeof AuthenticatedTechNotificationsRoute
   '/tech/settings': typeof AuthenticatedTechSettingsRoute
+  '/platform': typeof AuthenticatedPlatformIndexRoute
   '/tech': typeof AuthenticatedTechIndexRoute
   '/customers/$id': typeof AuthenticatedOfficeCustomersIdRoute
   '/equipment/$id': typeof AuthenticatedOfficeEquipmentIdRoute
   '/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
   '/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
   '/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/platform/companies/$id': typeof AuthenticatedPlatformCompaniesIdRoute
   '/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
   '/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
   '/tech/sites/$id': typeof AuthenticatedTechSitesIdRoute
   '/customers': typeof AuthenticatedOfficeCustomersIndexRoute
   '/equipment': typeof AuthenticatedOfficeEquipmentIndexRoute
   '/work-orders': typeof AuthenticatedOfficeWorkOrdersIndexRoute
+  '/platform/companies': typeof AuthenticatedPlatformCompaniesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -312,7 +356,7 @@ export interface FileRoutesById {
   '/_authenticated/_office': typeof AuthenticatedOfficeRouteRouteWithChildren
   '/_authenticated/tech': typeof AuthenticatedTechRouteRouteWithChildren
   '/_authenticated/pending': typeof AuthenticatedPendingRoute
-  '/_authenticated/platform': typeof AuthenticatedPlatformRoute
+  '/_authenticated/platform': typeof AuthenticatedPlatformRouteWithChildren
   '/tech_/login': typeof TechLoginRoute
   '/_authenticated/_office/account': typeof AuthenticatedOfficeAccountRoute
   '/_authenticated/_office/analytics': typeof AuthenticatedOfficeAnalyticsRoute
@@ -322,21 +366,26 @@ export interface FileRoutesById {
   '/_authenticated/_office/price-book': typeof AuthenticatedOfficePriceBookRoute
   '/_authenticated/_office/search': typeof AuthenticatedOfficeSearchRoute
   '/_authenticated/_office/settings': typeof AuthenticatedOfficeSettingsRoute
+  '/_authenticated/platform/activity': typeof AuthenticatedPlatformActivityRoute
+  '/_authenticated/platform/settings': typeof AuthenticatedPlatformSettingsRoute
   '/_authenticated/tech/customers': typeof AuthenticatedTechCustomersRoute
   '/_authenticated/tech/notifications': typeof AuthenticatedTechNotificationsRoute
   '/_authenticated/tech/settings': typeof AuthenticatedTechSettingsRoute
+  '/_authenticated/platform/': typeof AuthenticatedPlatformIndexRoute
   '/_authenticated/tech/': typeof AuthenticatedTechIndexRoute
   '/_authenticated/_office/customers/$id': typeof AuthenticatedOfficeCustomersIdRoute
   '/_authenticated/_office/equipment/$id': typeof AuthenticatedOfficeEquipmentIdRoute
   '/_authenticated/_office/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
   '/_authenticated/_office/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
   '/_authenticated/_office/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/_authenticated/platform/companies/$id': typeof AuthenticatedPlatformCompaniesIdRoute
   '/_authenticated/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
   '/_authenticated/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
   '/_authenticated/tech/sites/$id': typeof AuthenticatedTechSitesIdRoute
   '/_authenticated/_office/customers/': typeof AuthenticatedOfficeCustomersIndexRoute
   '/_authenticated/_office/equipment/': typeof AuthenticatedOfficeEquipmentIndexRoute
   '/_authenticated/_office/work-orders/': typeof AuthenticatedOfficeWorkOrdersIndexRoute
+  '/_authenticated/platform/companies/': typeof AuthenticatedPlatformCompaniesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -358,21 +407,26 @@ export interface FileRouteTypes {
     | '/price-book'
     | '/search'
     | '/settings'
+    | '/platform/activity'
+    | '/platform/settings'
     | '/tech/customers'
     | '/tech/notifications'
     | '/tech/settings'
+    | '/platform/'
     | '/tech/'
     | '/customers/$id'
     | '/equipment/$id'
     | '/sites/$id'
     | '/work-orders/$id'
     | '/work-orders/new'
+    | '/platform/companies/$id'
     | '/print/wo/$id'
     | '/tech/jobs/$id'
     | '/tech/sites/$id'
     | '/customers/'
     | '/equipment/'
     | '/work-orders/'
+    | '/platform/companies/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -381,7 +435,6 @@ export interface FileRouteTypes {
     | '/mfa'
     | '/reset-password'
     | '/pending'
-    | '/platform'
     | '/tech/login'
     | '/account'
     | '/analytics'
@@ -391,21 +444,26 @@ export interface FileRouteTypes {
     | '/price-book'
     | '/search'
     | '/settings'
+    | '/platform/activity'
+    | '/platform/settings'
     | '/tech/customers'
     | '/tech/notifications'
     | '/tech/settings'
+    | '/platform'
     | '/tech'
     | '/customers/$id'
     | '/equipment/$id'
     | '/sites/$id'
     | '/work-orders/$id'
     | '/work-orders/new'
+    | '/platform/companies/$id'
     | '/print/wo/$id'
     | '/tech/jobs/$id'
     | '/tech/sites/$id'
     | '/customers'
     | '/equipment'
     | '/work-orders'
+    | '/platform/companies'
   id:
     | '__root__'
     | '/'
@@ -427,21 +485,26 @@ export interface FileRouteTypes {
     | '/_authenticated/_office/price-book'
     | '/_authenticated/_office/search'
     | '/_authenticated/_office/settings'
+    | '/_authenticated/platform/activity'
+    | '/_authenticated/platform/settings'
     | '/_authenticated/tech/customers'
     | '/_authenticated/tech/notifications'
     | '/_authenticated/tech/settings'
+    | '/_authenticated/platform/'
     | '/_authenticated/tech/'
     | '/_authenticated/_office/customers/$id'
     | '/_authenticated/_office/equipment/$id'
     | '/_authenticated/_office/sites/$id'
     | '/_authenticated/_office/work-orders/$id'
     | '/_authenticated/_office/work-orders/new'
+    | '/_authenticated/platform/companies/$id'
     | '/_authenticated/print/wo/$id'
     | '/_authenticated/tech/jobs/$id'
     | '/_authenticated/tech/sites/$id'
     | '/_authenticated/_office/customers/'
     | '/_authenticated/_office/equipment/'
     | '/_authenticated/_office/work-orders/'
+    | '/_authenticated/platform/companies/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -589,6 +652,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOfficeSettingsRouteImport
       parentRoute: typeof AuthenticatedOfficeRouteRoute
     }
+    '/_authenticated/platform/': {
+      id: '/_authenticated/platform/'
+      path: '/'
+      fullPath: '/platform/'
+      preLoaderRoute: typeof AuthenticatedPlatformIndexRouteImport
+      parentRoute: typeof AuthenticatedPlatformRoute
+    }
+    '/_authenticated/platform/activity': {
+      id: '/_authenticated/platform/activity'
+      path: '/activity'
+      fullPath: '/platform/activity'
+      preLoaderRoute: typeof AuthenticatedPlatformActivityRouteImport
+      parentRoute: typeof AuthenticatedPlatformRoute
+    }
+    '/_authenticated/platform/settings': {
+      id: '/_authenticated/platform/settings'
+      path: '/settings'
+      fullPath: '/platform/settings'
+      preLoaderRoute: typeof AuthenticatedPlatformSettingsRouteImport
+      parentRoute: typeof AuthenticatedPlatformRoute
+    }
     '/_authenticated/tech/': {
       id: '/_authenticated/tech/'
       path: '/'
@@ -672,6 +756,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/work-orders/new'
       preLoaderRoute: typeof AuthenticatedOfficeWorkOrdersNewRouteImport
       parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/platform/companies/': {
+      id: '/_authenticated/platform/companies/'
+      path: '/companies'
+      fullPath: '/platform/companies/'
+      preLoaderRoute: typeof AuthenticatedPlatformCompaniesIndexRouteImport
+      parentRoute: typeof AuthenticatedPlatformRoute
+    }
+    '/_authenticated/platform/companies/$id': {
+      id: '/_authenticated/platform/companies/$id'
+      path: '/companies/$id'
+      fullPath: '/platform/companies/$id'
+      preLoaderRoute: typeof AuthenticatedPlatformCompaniesIdRouteImport
+      parentRoute: typeof AuthenticatedPlatformRoute
     }
     '/_authenticated/print/wo/$id': {
       id: '/_authenticated/print/wo/$id'
@@ -769,11 +867,33 @@ const AuthenticatedTechRouteRouteWithChildren =
     AuthenticatedTechRouteRouteChildren,
   )
 
+interface AuthenticatedPlatformRouteChildren {
+  AuthenticatedPlatformActivityRoute: typeof AuthenticatedPlatformActivityRoute
+  AuthenticatedPlatformSettingsRoute: typeof AuthenticatedPlatformSettingsRoute
+  AuthenticatedPlatformIndexRoute: typeof AuthenticatedPlatformIndexRoute
+  AuthenticatedPlatformCompaniesIdRoute: typeof AuthenticatedPlatformCompaniesIdRoute
+  AuthenticatedPlatformCompaniesIndexRoute: typeof AuthenticatedPlatformCompaniesIndexRoute
+}
+
+const AuthenticatedPlatformRouteChildren: AuthenticatedPlatformRouteChildren = {
+  AuthenticatedPlatformActivityRoute: AuthenticatedPlatformActivityRoute,
+  AuthenticatedPlatformSettingsRoute: AuthenticatedPlatformSettingsRoute,
+  AuthenticatedPlatformIndexRoute: AuthenticatedPlatformIndexRoute,
+  AuthenticatedPlatformCompaniesIdRoute: AuthenticatedPlatformCompaniesIdRoute,
+  AuthenticatedPlatformCompaniesIndexRoute:
+    AuthenticatedPlatformCompaniesIndexRoute,
+}
+
+const AuthenticatedPlatformRouteWithChildren =
+  AuthenticatedPlatformRoute._addFileChildren(
+    AuthenticatedPlatformRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedOfficeRouteRoute: typeof AuthenticatedOfficeRouteRouteWithChildren
   AuthenticatedTechRouteRoute: typeof AuthenticatedTechRouteRouteWithChildren
   AuthenticatedPendingRoute: typeof AuthenticatedPendingRoute
-  AuthenticatedPlatformRoute: typeof AuthenticatedPlatformRoute
+  AuthenticatedPlatformRoute: typeof AuthenticatedPlatformRouteWithChildren
   AuthenticatedPrintWoIdRoute: typeof AuthenticatedPrintWoIdRoute
 }
 
@@ -781,7 +901,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOfficeRouteRoute: AuthenticatedOfficeRouteRouteWithChildren,
   AuthenticatedTechRouteRoute: AuthenticatedTechRouteRouteWithChildren,
   AuthenticatedPendingRoute: AuthenticatedPendingRoute,
-  AuthenticatedPlatformRoute: AuthenticatedPlatformRoute,
+  AuthenticatedPlatformRoute: AuthenticatedPlatformRouteWithChildren,
   AuthenticatedPrintWoIdRoute: AuthenticatedPrintWoIdRoute,
 }
 

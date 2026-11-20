@@ -1,3 +1,4 @@
+import { CompanyField } from "@/components/fw/CompanyField";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -56,7 +57,7 @@ function TechLogin() {
         const { error } = await supabase.auth.signInWithPassword({ email: id, password: pw });
         if (error) throw error;
       } else {
-        const r = await employeeSignIn({ data: { code: id, password: pw } });
+        const r = await employeeSignIn({ data: { code: id, password: pw, company: String(fd.get("company") ?? "").trim() || undefined } });
         if (!r.ok) throw new Error(r.error);
         const { error } = await supabase.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
         if (error) throw error;
@@ -74,6 +75,7 @@ function TechLogin() {
   return (
     <LoginCard subtitle="Technician sign in">
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(new FormData(e.currentTarget)); }}>
+        {!useEmail && <CompanyField className="h-12 text-base" />}
         <div className="space-y-1.5">
           <Label htmlFor="id">{useEmail ? "Email" : "Employee ID or username"}</Label>
           <Input id="id" name="id" key={String(useEmail)} type={useEmail ? "email" : "text"} inputMode={useEmail ? "email" : "text"} autoComplete="username" required className="h-12 text-base" />

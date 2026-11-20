@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   ["import_data", "Import data"],
   ["export_data", "Export data (CSV)"],
   ["delete_records", "Delete records"],
+  ["delete_financials", "Delete payments, time entries & parts lines"],
   ["view_billing", "See billing & subscription"],
   ["view_as_technician", "Use “View as technician”"],
 ] as const;

@@ -189,7 +189,7 @@ export const adminCreateAccount = createServerFn({ method: "POST" })
     const isEmail = data.username.includes("@");
     const username = isEmail ? null : data.username.toLowerCase();
     if (username) {
-      const { data: taken } = await supabaseAdmin.rpc("employee_login_email", { _code: username });
+      const { data: taken } = await supabaseAdmin.rpc("employee_login_email", { _company: cid, _code: username });
       if (taken) throw new Error("That username is already in use");
     }
     const email = isEmail ? data.username.toLowerCase() : `${username}@users.fieldwrenchpro.invalid`;

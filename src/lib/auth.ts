@@ -25,6 +25,8 @@ export interface Me {
   companyName: string | null;
   /** Webmaster currently acting inside a workspace. */
   acting: boolean;
+  /** When the webmaster's act-as session ends (ISO), if acting. */
+  actingExpiresAt: string | null;
   platformAdmin: boolean;
   /** The user's own company is suspended. */
   suspended: boolean;
@@ -42,7 +44,7 @@ export async function fetchMe(): Promise<Me | null> {
   const identity = data as unknown as {
     user_id: string; group: Group | null; roles: Role[]; name: string | null;
     employee_id: string | null; initials: string | null; permissions: Record<string, boolean>;
-    company_id: string | null; company_name: string | null; acting: boolean; platform_admin: boolean; company_suspended: boolean;
+    company_id: string | null; company_name: string | null; acting: boolean; acting_expires_at: string | null; platform_admin: boolean; company_suspended: boolean;
   };
   if (!identity || identity.user_id !== user.id) throw new Error("Couldn't load your account. Please try again.");
   const group = identity.group;
@@ -61,6 +63,7 @@ export async function fetchMe(): Promise<Me | null> {
     companyId: identity.company_id ?? null,
     companyName: identity.company_name ?? null,
     acting: identity.acting === true,
+    actingExpiresAt: identity.acting_expires_at ?? null,
     platformAdmin: identity.platform_admin === true,
     suspended: identity.company_suspended === true,
     initials: identity.initials || (identity.name ?? user.email ?? "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase(),
@@ -79,10 +82,17 @@ export async function prepareLogin(queryClient: import("@tanstack/react-query").
   return loginDestination(me.group, me.platformAdmin);
 }
 
+/** The company the signed-in user is working in (their own, or the one a webmaster entered). */
+export async function currentCompanyId(): Promise<string> {
+  const { data, error } = await supabase.rpc("current_company_id");
+  if (error || !data) throw new Error("No active company");
+  return data as string;
+}
+
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("app_settings").select("*").single();
+    const { data, error } = await supabase.from("app_settings").select("*").eq("company_id", await currentCompanyId()).single();
     if (error) throw error;
     return data;
   },

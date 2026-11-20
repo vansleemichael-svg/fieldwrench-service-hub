@@ -39,7 +39,7 @@ export const getLeaveBy = createServerFn({ method: "POST" })
     // RLS read: the caller must be able to see this job at all.
     const { data: wo, error } = await context.supabase
       .from("work_orders")
-      .select("id,scheduled_date,scheduled_start,locations(address,city,state,zip)")
+      .select("id,company_id,scheduled_date,scheduled_start,locations(address,city,state,zip)")
       .eq("id", data.workOrderId)
       .maybeSingle();
     if (error || !wo || !wo.scheduled_date || !wo.scheduled_start) return null;
@@ -47,6 +47,7 @@ export const getLeaveBy = createServerFn({ method: "POST" })
     const { data: cfg } = await context.supabase
       .from("app_settings")
       .select("time_zone,company_address")
+      .eq("company_id", wo.company_id)
       .maybeSingle();
     const origin = cfg?.company_address?.trim();
     if (!origin) return null;

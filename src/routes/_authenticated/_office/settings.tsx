@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { PinnedTabsList, pinnedTrigger } from "@/components/fw/PinnedTabs";
-import { useMe, useSettings } from "@/lib/auth";
+import { currentCompanyId, useMe, useSettings } from "@/lib/auth";
 import { useEmployees, useJobGroups } from "@/lib/data";
 import { useServerFn } from "@tanstack/react-start";
 import { adminCreateAccount, adminCreateUser, adminDeleteUser, adminRelinkTechnician, adminResendActivation, adminSetGroup, adminSetPassword, adminSetUserActive } from "@/lib/admin-users.functions";
@@ -115,7 +115,7 @@ function CompanyTab() {
 function FinanceSection() {
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["finance"], queryFn: async () => (await supabase.from("finance_settings").select("*").maybeSingle()).data });
+  const q = useQuery({ queryKey: ["finance"], queryFn: async () => (await supabase.from("finance_settings").select("*").eq("company_id", await currentCompanyId()).maybeSingle()).data });
   const [rate, setRate] = useState<string | null>(null);
   const cur = rate ?? (q.data?.labor_cost_rate != null ? String(q.data.labor_cost_rate) : "");
   const save = async () => {

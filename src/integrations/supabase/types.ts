@@ -145,29 +145,38 @@ export type Database = {
       }
       companies: {
         Row: {
+          archived_at: string | null
           created_at: string
           created_by: string | null
           id: string
           is_demo: boolean
           name: string
+          plan: string
+          slug: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           is_demo?: boolean
           name: string
+          plan?: string
+          slug?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           is_demo?: boolean
           name?: string
+          plan?: string
+          slug?: string | null
           status?: string
           updated_at?: string
         }
@@ -989,6 +998,27 @@ export type Database = {
           },
         ]
       }
+      login_attempts: {
+        Row: {
+          failures: number
+          key: string
+          locked_until: string | null
+          updated_at: string
+        }
+        Insert: {
+          failures?: number
+          key: string
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Update: {
+          failures?: number
+          key?: string
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notification_changes: {
         Row: {
           actor: string | null
@@ -1225,21 +1255,27 @@ export type Database = {
         Row: {
           company_id: string
           ended_at: string | null
+          expires_at: string
           id: string
+          reason: string | null
           started_at: string
           user_id: string
         }
         Insert: {
           company_id: string
           ended_at?: string | null
+          expires_at?: string
           id?: string
+          reason?: string | null
           started_at?: string
           user_id: string
         }
         Update: {
           company_id?: string
           ended_at?: string | null
+          expires_at?: string
           id?: string
+          reason?: string | null
           started_at?: string
           user_id?: string
         }
@@ -2454,18 +2490,30 @@ export type Database = {
     }
     Functions: {
       acting_company: { Args: { _user_id: string }; Returns: string }
+      acting_expires_at: { Args: never; Returns: string }
       can_access_media: { Args: { _name: string }; Returns: boolean }
       can_manage_user: { Args: { _target: string }; Returns: boolean }
       can_see_customer: { Args: { _c: string }; Returns: boolean }
       can_see_location: { Args: { _loc: string }; Returns: boolean }
       can_see_wo: { Args: { _wo: string }; Returns: boolean }
       clear_demo_data: { Args: never; Returns: undefined }
+      company_by_slug: {
+        Args: { _slug: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
+      company_member_ids: { Args: { _company: string }; Returns: string[] }
       current_company_id: { Args: never; Returns: string }
       current_employee_id: { Args: never; Returns: string }
       delete_work_order: { Args: { _wo: string }; Returns: undefined }
       dispatch_apply: { Args: { _items: Json }; Returns: undefined }
       duplicate_work_order: { Args: { _wo: string }; Returns: string }
-      employee_login_email: { Args: { _code: string }; Returns: string }
+      employee_login_email: {
+        Args: { _code: string; _company: string }
+        Returns: string
+      }
       has_any_role: { Args: { _user_id: string }; Returns: boolean }
       has_permission: {
         Args: { _permission: string; _user_id: string }
@@ -2497,6 +2545,30 @@ export type Database = {
           source: string
         }[]
       }
+      platform_activity_filters: { Args: never; Returns: Json }
+      platform_activity_page: {
+        Args: {
+          _action?: string
+          _actor?: string
+          _company?: string
+          _from?: string
+          _page?: number
+          _to?: string
+        }
+        Returns: {
+          action: string
+          actor: string
+          actor_name: string
+          company_id: string
+          company_name: string
+          created_at: string
+          details: Json
+          entity: string
+          n: number
+          source: string
+          total: number
+        }[]
+      }
       platform_companies: {
         Args: never
         Returns: {
@@ -2505,16 +2577,40 @@ export type Database = {
           is_demo: boolean
           last_activity: string
           name: string
+          open_invites: number
+          plan: string
+          slug: string
           status: string
           user_count: number
           wo_count: number
         }[]
       }
+      platform_company_users: {
+        Args: { _company: string }
+        Returns: {
+          email: string
+          full_name: string
+          invited_at: string
+          last_sign_in_at: string
+          pending: boolean
+          preset: string
+          role: string
+          user_id: string
+        }[]
+      }
       platform_create_company: { Args: { _name: string }; Returns: string }
-      platform_enter: { Args: { _company: string }; Returns: undefined }
+      platform_enter: {
+        Args: { _company: string; _reason: string }
+        Returns: undefined
+      }
       platform_exit: { Args: never; Returns: undefined }
+      platform_overview: { Args: never; Returns: Json }
       platform_set_status: {
-        Args: { _company: string; _status: string }
+        Args: { _company: string; _reason: string; _status: string }
+        Returns: undefined
+      }
+      platform_update_company: {
+        Args: { _company: string; _name: string; _plan: string; _slug: string }
         Returns: undefined
       }
       process_document: {
