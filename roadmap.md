@@ -1,9 +1,5 @@
 # Roadmap
-- [x] Import app, own backend, migrations 0000–0037
-- [x] Sign-in: username/password only (Google/Lovable off)
-- [x] Multi-company database foundation (companies, company scoping, act-as sessions, audit)
-- [x] Master console /platform: companies list, create + invite Owner, pause/reactivate, enter/exit, activity
-- [x] Acting banner, company name in office menu, paused-company screen
-- [ ] Webmaster account — waiting on user to use "Create the admin account" on the sign-in page
-- [ ] Demo company Owner — after webmaster account exists (enter demo company and add one)
-- [ ] Domain fieldwrenchpro.com — later, by user
+- [x] Security: first-signup webmaster logic removed, techs can't delete payments/time/parts, company-scoped ID login with lockout, settings read per company
+- [x] Console functions: pause/archive with typed name + reason, act-as with reason and 60-min limit, users count, company detail, activity log with filters/paging
+- [x] Console design + mobile layout, "Edit with Lovable" badge hidden
+- [ ] Connect each company's web address (e.g. demo.fieldwrenchpro.com) — waits on you deciding to publish/connect the domain

@@ -23,7 +23,9 @@
 - Small admin-editable lists load through `useLookups()` and are edited with the generic `ListEditor`.
 - The job screen is one shared `JobWorkspace` (src/components/fw/job) used by office and tech; tech-only restrictions come from RLS plus `mode`.
 - Inventory decrements happen in the `apply_line_inventory` trigger (tech truck, else first warehouse; stock may go negative). Techs convert/duplicate jobs only through `process_document` / `duplicate_work_order` RPCs.
-- Employee ID login: `employeeSignIn` server fn resolves the ID server-side.
+- Employee ID/username login: `employeeSignIn` resolves the company from the host subdomain (`companies.slug`, src/lib/loginGuard.ts, tested) — typed company only when the host has none — matches IDs only inside that company, and locks via server-only `login_attempts` (per company+ID and per IP).
+- Deleting payments, time entries and line items requires the `delete_financials` permission in RLS. Webmaster act-as sessions carry `expires_at` (60 min) enforced by `acting_company()`; status changes and entering need a logged reason.
+- /platform is a layout (Overview, Companies, Companies/$id, Activity, Settings) built from src/components/platform; console reads go through `platform_*` security-definer RPCs that check `is_platform_admin`.
 - Check-in/out = `work_orders.actual_start/actual_end`; check-out gated by `job_groups.required_fields` via src/lib/checkout.ts (tested); `guard_check_times` trigger lets only admins change recorded times and logs audit activity.
 - Technician JobWorkspace composes completion sections on its default Job tab with field anchors for missing-field navigation; office retains its tabs. Shared checkout helpers and database triggers enforce non-legacy requirements, and a closing trigger records skipped signatures atomically. Tech UI uses inline selects and inline panels only — no Dialog/Drawer/Popover/DropdownMenu or confirm().
 - Office sign-in is the root route `/` (redirects signed-in staff to /dispatch); technician sign-in is `/tech/login` (src/routes/tech_.login.tsx); `/auth` only redirects to `/`.  No public marketing pages.

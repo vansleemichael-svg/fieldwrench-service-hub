@@ -37,7 +37,6 @@ function PlatformLayout() {
   const out = () => signOut().then(() => navigate({ to: "/", replace: true }));
   return (
     <div className="flex min-h-dvh flex-col bg-muted/40">
-      <ActingBanner />
       <div className="flex min-h-0 flex-1">
         {/* Desktop: slim navy sidebar */}
         <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col bg-rail text-rail-foreground md:flex">
@@ -65,6 +64,7 @@ function PlatformLayout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          <ActingBanner />
           {/* Mobile: slim top bar with the admin email */}
           <header className="flex items-center gap-2 bg-rail px-3 py-2 text-rail-foreground md:hidden">
             <BrandMark />
