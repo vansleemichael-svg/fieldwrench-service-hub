@@ -86,7 +86,27 @@ export function TwoFactorSettings() {
         <div className="w-fit rounded-lg p-2 ring-1 ring-border" style={{ background: "white" }}>
           <img src={enroll.qr} alt="QR code to add this account to your authenticator app" className="h-40 w-40" />
         </div>
-        <p className="text-xs text-muted-foreground">Setup key: <code className="select-all break-all font-mono text-foreground">{enroll.secret}</code></p>
+        <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">Can't scan? Type this setup key into the app instead:</p>
+          <div className="flex max-w-sm items-center gap-2">
+            <code className="flex-1 select-all break-all rounded-md border border-border bg-muted px-2 py-1.5 font-mono text-xs text-foreground">{enroll.secret}</code>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(enroll.secret);
+                  toast.success("Setup key copied");
+                } catch {
+                  toast.error("Couldn't copy — select the key and copy it by hand");
+                }
+              }}
+            >
+              Copy
+            </Button>
+          </div>
+        </div>
         <div className="max-w-xs space-y-1.5">
           <Label htmlFor="mfa-enroll-code">Code from the app</Label>
           <Input id="mfa-enroll-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required className="h-11 font-mono tracking-widest" />
