@@ -37,3 +37,4 @@
 - Equipment lists and pickers share EquipmentCategories controls and tested equipmentCategories helpers; session-scoped per-screen filters preserve selections and existing equipment RLS/audit triggers govern category edits.
 - Subdirectories (`src/routes/_authenticated/tech`, `src/lib`) have their own `AGENTS.md`; read them before changing files there.
 - Multi-company: `company_id` + restrictive RLS on tenant rows; see src/lib/AGENTS.md.
+- Punch guards enforce server-time bounds; staff writes use `staff_save_punch` with a transaction-local audited reason to prevent silent corrections. Isolated PostgreSQL tests opt in with `FW_SECURITY_TEST=1` and never use managed connection variables.

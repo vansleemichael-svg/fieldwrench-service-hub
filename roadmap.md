@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Final security gaps: time-clock boundaries/reasons/audits, console read 2FA, price/invoiced insertion guards, company-only usernames
+- [x] Verify final guards in an isolated database (78 integration checks); technician clock-in/read-back/clock-out at 390px; Demo fingerprints unchanged
 - [x] Security: first-signup webmaster logic removed, techs can't delete payments/time/parts, company-scoped ID login with lockout, settings read per company
 - [x] Console functions: pause/archive with typed name + reason, act-as with reason and 60-min limit, users count, company detail, activity log with filters/paging
 - [x] Console design + mobile layout, "Edit with Lovable" badge hidden

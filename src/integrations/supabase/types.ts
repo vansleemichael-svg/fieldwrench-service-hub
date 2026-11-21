@@ -2671,6 +2671,33 @@ export type Database = {
           work_order_id: string
         }[]
       }
+      staff_save_punch: {
+        Args: {
+          _employee?: string
+          _end?: string
+          _entry?: string
+          _kind?: string
+          _reason?: string
+          _start?: string
+          _user?: string
+        }
+        Returns: {
+          company_id: string
+          created_at: string
+          employee_id: string | null
+          ended_at: string | null
+          id: string
+          kind: string
+          started_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "time_clock_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       suggest_equipment_category: {
         Args: { _text: string }
         Returns: Database["public"]["Enums"]["equipment_category"]

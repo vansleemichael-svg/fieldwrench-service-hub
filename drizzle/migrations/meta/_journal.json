@@ -309,6 +309,20 @@
       "when": 1795220119535,
       "tag": "0043_line_items_added_by_default",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795232259990,
+      "tag": "0044_close_punch_console_financial_gaps",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795232298865,
+      "tag": "0045_drop_global_username_index",
+      "breakpoints": true
     }
   ]
 }

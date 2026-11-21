@@ -14,6 +14,7 @@ import { useEmployees } from "@/lib/data";
 import { useNotifications, useTechLive } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 import { ActingBanner } from "@/components/fw/ActingBanner";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/tech")({
   beforeLoad: async ({ context }) => {
@@ -23,40 +24,76 @@ export const Route = createFileRoute("/_authenticated/tech")({
     if (!me.isTech && !me.isStaff) throw redirect({ to: "/pending" });
   },
   head: () => ({
-    meta: [{ title: "Technician — FieldWrench Pro" }, { name: "description", content: "Your job schedule." }, { property: "og:title", content: "Technician — FieldWrench Pro" }, { property: "og:description", content: "Technician app." }, { name: "apple-mobile-web-app-capable", content: "yes" }, { name: "mobile-web-app-capable", content: "yes" }],
+    meta: [{ title: "Technician — FieldWrench Pro" }, { name: "description", content: "Your job schedule." }, { property: "og:title", content: "Technician — FieldWrench Pro" }, { property: "og:description", content: "Technician app." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "apple-mobile-web-app-capable", content: "yes" }, { name: "mobile-web-app-capable", content: "yes" }],
     links: [{ rel: "manifest", href: "/manifest.webmanifest" }, { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" }],
   }),
   component: TechLayout,
 });
 
 /** Open time clock entries for the signed-in user (work shift and/or break). */
-function useClock() {
+function useClock(reason: string) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const q = useQuery({
-    queryKey: ["clock", me?.userId],
-    enabled: !!me,
+    queryKey: ["clock", me?.companyId, me?.userId],
+    enabled: !!me?.companyId,
     refetchInterval: 60_000,
-    queryFn: async () => (await supabase.from("time_clock_entries").select("*").eq("user_id", me!.userId).is("ended_at", null).order("started_at")).data ?? [],
+    queryFn: async () => {
+      if (!me?.companyId) return [];
+      const { data, error } = await supabase.from("time_clock_entries").select("*").eq("company_id", me.companyId).eq("user_id", me.userId).is("ended_at", null).order("started_at");
+      if (error) throw error;
+      return data ?? [];
+    },
   });
   const work = q.data?.find((e) => e.kind === "work");
   const brk = q.data?.find((e) => e.kind === "break");
   const act = useMutation({
     mutationFn: async (a: "in" | "out" | "break" | "endBreak") => {
+      if (!me?.companyId) throw new Error("Choose a workspace before recording a punch");
+      const companyId = me.companyId;
+      if (q.isPending || q.isError) throw new Error("Your punches could not be loaded; please try again");
+      if (me.isStaff && !reason.trim()) throw new Error("A reason is required for staff punch changes");
       const now = new Date().toISOString();
-      if (a === "in") return void (await supabase.from("time_clock_entries").insert({ kind: "work", employee_id: me?.employeeId ?? null })).error;
+      const start = async (kind: "work" | "break") => {
+        if (me.isStaff) {
+          const { data, error } = await supabase.rpc("staff_save_punch", {
+            _user: me.userId, _kind: kind, _reason: reason.trim(),
+            ...(me.employeeId ? { _employee: me.employeeId } : {}),
+          });
+          if (error) throw error;
+          if (!data) throw new Error("The punch was not saved");
+        } else {
+          const { data, error } = await supabase.from("time_clock_entries").insert({ company_id: companyId, user_id: me.userId, kind, employee_id: me.employeeId ?? null }).select("id").single();
+          if (error) throw error;
+          if (!data) throw new Error("The punch was not saved");
+        }
+      };
+      if (a === "in") return start("work");
       if (a === "break") {
-        if (!work) await supabase.from("time_clock_entries").insert({ kind: "work", employee_id: me?.employeeId ?? null });
-        const { error } = await supabase.from("time_clock_entries").insert({ kind: "break", employee_id: me?.employeeId ?? null });
-        if (error) throw error;
+        if (!work) await start("work");
+        await start("break");
         return;
       }
-      if (a === "endBreak") { const { error } = await supabase.from("time_clock_entries").update({ ended_at: now }).eq("user_id", me!.userId).eq("kind", "break").is("ended_at", null); if (error) throw error; return; }
-      const { error } = await supabase.from("time_clock_entries").update({ ended_at: now }).eq("user_id", me!.userId).is("ended_at", null);
-      if (error) throw error;
+      const entries = (q.data ?? []).filter((entry) => a !== "endBreak" || entry.kind === "break");
+      if (entries.length === 0) throw new Error("No open punch was found");
+      for (const entry of entries) {
+        if (me.isStaff) {
+          const { data, error } = await supabase.rpc("staff_save_punch", {
+            _entry: entry.id, _user: me.userId, _kind: entry.kind,
+            _start: entry.started_at, _end: now, _reason: reason.trim(),
+            ...(entry.employee_id ? { _employee: entry.employee_id } : {}),
+          });
+          if (error) throw error;
+          if (!data) throw new Error("The punch was not saved");
+        } else {
+          const { data, error } = await supabase.from("time_clock_entries").update({ ended_at: now }).eq("company_id", companyId).eq("user_id", me.userId).eq("id", entry.id).is("ended_at", null).select("id").single();
+          if (error) throw error;
+          if (!data) throw new Error("The punch was not saved");
+        }
+      }
     },
     onSuccess: (_d, a) => { toast.success(a === "in" ? "Clocked in" : a === "out" ? "Clocked out" : a === "break" ? "Break started" : "Break ended"); qc.invalidateQueries({ queryKey: ["clock"] }); },
-    onError: (e) => toast.error((e as Error).message),
+    onError: (e) => { toast.error((e as Error).message); qc.invalidateQueries({ queryKey: ["clock"] }); },
   });
   return { work, brk, act };
 }
@@ -72,7 +109,8 @@ function TechLayout() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [online, setOnline] = useState(true);
-  const { work, brk, act } = useClock();
+  const [clockReason, setClockReason] = useState("");
+  const { work, brk, act } = useClock(clockReason);
   const ident = useTechIdentity();
   const { data: emps } = useEmployees(ident.previewing);
   const backToOffice = () => { setTechPreview(null); navigate({ to: "/dispatch" }); };
@@ -87,6 +125,9 @@ function TechLayout() {
   }, []);
   const logout = async () => { await qc.cancelQueries(); qc.clear(); await signOut(); navigate({ to: "/tech/login", replace: true }); };
   const [menu, setMenu] = useState(false);
+  const clockAction = (action: "in" | "out" | "break" | "endBreak") => act.mutate(action, {
+    onSuccess: () => { setMenu(false); setClockReason(""); },
+  });
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const h = headerRef.current;
@@ -140,8 +181,12 @@ function TechLayout() {
             <Link to="/tech/customers" className={item}><Users /> Customers</Link>
             <Link to="/tech/settings" className={item} onClick={() => setMenu(false)}><Settings /> Settings</Link>
             <div className="my-1 border-t border-rail-active" />
-            {!ident.previewing && (work ? <button type="button" className={item} onClick={() => { act.mutate("out"); setMenu(false); }}><LogOut /> Clock out</button> : <button type="button" className={item} onClick={() => { act.mutate("in"); setMenu(false); }}><LogIn /> Clock in</button>)}
-            {!ident.previewing && (brk ? <button type="button" className={item} onClick={() => { act.mutate("endBreak"); setMenu(false); }}><Timer /> End break</button> : <button type="button" className={item} onClick={() => { act.mutate("break"); setMenu(false); }}><Coffee /> Start break</button>)}
+            {!ident.previewing && me?.isStaff && <div className="px-3 py-2">
+              <label htmlFor="clock-reason" className="mb-1 block text-sm font-medium">Punch reason</label>
+              <Input id="clock-reason" value={clockReason} onChange={(e) => setClockReason(e.target.value)} disabled={act.isPending} className="min-h-11 border-rail-muted bg-rail text-rail-foreground placeholder:text-rail-muted" />
+            </div>}
+            {!ident.previewing && <Button type="button" variant="ghost" disabled={act.isPending} className={`${item} justify-start font-normal`} onClick={() => clockAction(work ? "out" : "in")}>{work ? <><LogOut /> Clock out</> : <><LogIn /> Clock in</>}</Button>}
+            {!ident.previewing && <Button type="button" variant="ghost" disabled={act.isPending} className={`${item} justify-start font-normal`} onClick={() => clockAction(brk ? "endBreak" : "break")}>{brk ? <><Timer /> End break</> : <><Coffee /> Start break</>}</Button>}
             {me?.isStaff && <><div className="my-1 border-t border-rail-active" /><button type="button" className={item} onClick={backToOffice}><LayoutDashboard /> Back to office</button></>}
           </div>
           {!ident.previewing && <div className="shrink-0 border-t border-rail-active px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]"><button type="button" className={item} onClick={logout}><LogOut /> Log out</button></div>}
