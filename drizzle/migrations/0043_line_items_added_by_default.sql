@@ -1,0 +1,1 @@
+ALTER TABLE public.work_order_line_items ALTER COLUMN added_by SET DEFAULT auth.uid();

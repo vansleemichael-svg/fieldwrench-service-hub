@@ -28,10 +28,10 @@ function Overview() {
     <>
       <PageTitle>Overview</PageTitle>
       {q.error && <p className="mb-3 text-sm text-destructive">{(q.error as Error).message}</p>}
-      <div className="-mx-4 mb-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
         {cards.map((c) => (
-          <div key={c.label} className="w-[70%] shrink-0 snap-start rounded-lg border bg-card p-4 md:w-auto">
-            <div className="text-xs font-medium text-muted-foreground">{c.label}</div>
+          <div key={c.label} className="min-w-0 rounded-lg border bg-card p-3 md:p-4">
+            <div className="text-xs font-medium leading-tight text-muted-foreground break-words">{c.label}</div>
             {q.isLoading ? <Skeleton className="mt-2 h-8 w-16" /> : <div className="mt-1 text-2xl font-bold tabular-nums">{c.value ?? 0}</div>}
             <div className="mt-2">{q.isLoading ? <Skeleton className="h-7 w-full" /> : <Sparkline values={c.series} />}</div>
             <div className="text-[11px] text-muted-foreground">Last 30 days</div>

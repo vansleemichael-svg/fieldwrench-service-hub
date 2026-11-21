@@ -295,6 +295,20 @@
       "when": 1795214547282,
       "tag": "0041_fix_platform_company_users",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795220103872,
+      "tag": "0042_financial_guards_profile_lock_timeclock",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795220119535,
+      "tag": "0043_line_items_added_by_default",
+      "breakpoints": true
     }
   ]
 }

@@ -2529,6 +2529,10 @@ export type Database = {
       is_platform_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       job_notification_recipients: { Args: { _wo: string }; Returns: string[] }
+      login_attempt_fail: {
+        Args: { _key: string; _limit: number; _lock_minutes: number }
+        Returns: boolean
+      }
       login_context: { Args: never; Returns: Json }
       mfa_ok: { Args: never; Returns: boolean }
       platform_activity: {
@@ -2599,6 +2603,7 @@ export type Database = {
         }[]
       }
       platform_create_company: { Args: { _name: string }; Returns: string }
+      platform_discard_company: { Args: { _id: string }; Returns: undefined }
       platform_enter: {
         Args: { _company: string; _reason: string }
         Returns: undefined
@@ -2617,6 +2622,7 @@ export type Database = {
         Args: { _type: string; _wo: string }
         Returns: undefined
       }
+      require_aal2: { Args: never; Returns: undefined }
       service_history: {
         Args: { _equipment?: string; _location?: string }
         Returns: {

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { afterFailure, isLocked, LIMIT_PER_ID, LIMIT_PER_IP, slugFromHost, type Attempt } from "./loginGuard";
+import { isLocked, LIMIT_PER_ID, LIMIT_PER_IP, LOCK_MINUTES, MIN_FAIL_MS, slugFromHost, DUMMY_EMAIL, type Attempt } from "./loginGuard";
 
 /**
  * Sign in with Employee ID / username + password, matched only inside one company.
@@ -33,15 +33,15 @@ export const employeeSignIn = createServerFn({ method: "POST" })
     const byKey = new Map((rows ?? []).map((r) => [r.key, r as Attempt]));
     if (keys.some((k) => isLocked(byKey.get(k), now))) return locked;
 
+    const started = Date.now();
     const recordFailure = async () => {
-      const ups = keys.map((k) => ({ key: k, ...afterFailure(byKey.get(k), k === ipKey ? LIMIT_PER_IP : LIMIT_PER_ID, now), updated_at: now.toISOString() }));
-      await supabaseAdmin.from("login_attempts").upsert(ups);
-      return ups.some((u) => u.locked_until) ? locked : fail;
+      const res = await Promise.all(keys.map((k) => supabaseAdmin.rpc("login_attempt_fail", { _key: k, _limit: k === ipKey ? LIMIT_PER_IP : LIMIT_PER_ID, _lock_minutes: LOCK_MINUTES })));
+      const wait = MIN_FAIL_MS - (Date.now() - started);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      return res.some((r) => r.data === true) ? locked : fail;
     };
 
-    if (!company) return recordFailure();
-    const { data: email } = await supabaseAdmin.rpc("employee_login_email", { _company: company.id, _code: data.code });
-    if (!email) return recordFailure();
+    const { data: email } = company ? await supabaseAdmin.rpc("employee_login_email", { _company: company.id, _code: data.code }) : { data: null };
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
     const client = createClient(process.env["SUPABASE_URL"]!, key, {
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
@@ -54,7 +54,9 @@ export const employeeSignIn = createServerFn({ method: "POST" })
         },
       },
     });
-    const { data: s, error } = await client.auth.signInWithPassword({ email: email as string, password: data.password });
+    // Unknown IDs still run a real password check against a dummy address so both failures cost the same.
+    const { data: s, error } = await client.auth.signInWithPassword({ email: (email as string | null) ?? DUMMY_EMAIL, password: data.password });
+    if (!email) return recordFailure();
     if (error || !s.session) return recordFailure();
     if (idKey) await supabaseAdmin.from("login_attempts").delete().eq("key", idKey);
     return { ok: true as const, access_token: s.session.access_token, refresh_token: s.session.refresh_token };

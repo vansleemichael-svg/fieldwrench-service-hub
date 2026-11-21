@@ -15,6 +15,9 @@ export function slugFromHost(host: string | null | undefined): string | null {
 export const LOCK_MINUTES = 15;
 export const LIMIT_PER_ID = 5;
 export const LIMIT_PER_IP = 20;
+/** Every failed sign-in takes at least this long, so unknown IDs and wrong passwords look alike. */
+export const MIN_FAIL_MS = 700;
+export const DUMMY_EMAIL = "no-such-user@login.invalid";
 
 export type Attempt = { failures: number; locked_until: string | null };
 

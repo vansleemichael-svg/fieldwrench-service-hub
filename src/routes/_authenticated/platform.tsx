@@ -4,6 +4,7 @@ import { meQuery, signOut, useMe } from "@/lib/auth";
 import { BrandMark } from "@/components/fw/BrandMark";
 import { ActingBanner } from "@/components/fw/ActingBanner";
 import { ThemeToggle } from "@/components/fw/common";
+import { Require2FA, useConsoleAal } from "@/components/platform/Require2FA";
 
 export const Route = createFileRoute("/_authenticated/platform")({
   beforeLoad: async ({ context }) => {
@@ -34,6 +35,7 @@ const NAV = [
 function PlatformLayout() {
   const { data: me } = useMe();
   const navigate = useNavigate();
+  const aal = useConsoleAal();
   const out = () => signOut().then(() => navigate({ to: "/", replace: true }));
   return (
     <div className="flex min-h-dvh flex-col bg-muted/40">
@@ -71,8 +73,8 @@ function PlatformLayout() {
             <div className="min-w-0 flex-1"><div className="text-sm font-extrabold">Master console</div><div className="truncate text-xs text-rail-muted">{me?.email}</div></div>
             <ThemeToggle className="grid h-11 w-11 place-items-center" />
           </header>
-          <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 md:p-6 md:pb-6">
-            <Outlet />
+          <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:p-6 md:pb-6">
+            {aal === "ok" ? <Outlet /> : aal === "missing" ? <Require2FA /> : null}
           </main>
         </div>
       </div>
