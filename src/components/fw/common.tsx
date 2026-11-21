@@ -87,6 +87,24 @@ export function Section({ title, actions, children, className }: { title: string
   );
 }
 
+/** Aligned label/value tables for editable settings, including narrow phone screens. */
+export function SettingsTable({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0">
+      <h2 className="border-b py-3 text-sm font-semibold">{title}</h2>
+      <table aria-label={title} className="settings-table w-full table-fixed text-sm">
+        <colgroup><col className="w-[38%] md:w-[32%]" /><col /></colgroup>
+        <thead className="sr-only"><tr><th scope="col">Setting</th><th scope="col">Value</th></tr></thead>
+        <tbody>{children}</tbody>
+      </table>
+    </section>
+  );
+}
+
+export function SettingsRow({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
+  return <tr className="border-b"><th scope="row" className="py-2 pr-3 text-left align-middle font-medium"><label htmlFor={htmlFor}>{label}</label></th><td className="min-w-0 py-2">{children}</td></tr>;
+}
+
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>

@@ -8,7 +8,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { ConfirmDelete, PageHeader, Section, Loading, DemoTag } from "@/components/fw/common";
+import { ConfirmDelete, PageHeader, Section, SettingsTable, SettingsRow, Loading, DemoTag } from "@/components/fw/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,30 +83,25 @@ function CompanyTab() {
   };
   const set = (k: string, val: unknown) => setV({ ...cur, [k]: val });
   return (
-    <div className="grid max-w-4xl gap-4 pt-2 md:grid-cols-2">
-      <Section title="Brand & company">
-        <div className="space-y-3">
-          <div className="space-y-1"><Label>Product name (brand)</Label><Input value={cur.brand_name} onChange={(e) => set("brand_name", e.target.value)} /></div>
-          <div className="space-y-1"><Label>Company name</Label><Input value={cur.company_name} onChange={(e) => set("company_name", e.target.value)} /></div>
-          <div className="space-y-1"><Label>Phone</Label><Input value={cur.company_phone ?? ""} onChange={(e) => set("company_phone", e.target.value)} /></div>
-          <div className="space-y-1"><Label>Email</Label><Input value={cur.company_email ?? ""} onChange={(e) => set("company_email", e.target.value)} /></div>
-          <div className="space-y-1"><Label>Address</Label><Input value={cur.company_address ?? ""} onChange={(e) => set("company_address", e.target.value)} /></div>
-        </div>
-      </Section>
-      <Section title="Pricing & scheduling">
-        <div className="space-y-3">
-          <div className="space-y-1"><Label>Sales tax rate (%)</Label><Input type="number" step="0.01" value={(Number(cur.tax_rate) * 100).toFixed(2)} onChange={(e) => set("tax_rate", Number(e.target.value) / 100)} /></div>
-          <div className="space-y-1">
-            <Label>Rate tier names (labor & service calls)</Label>
+    <div className="max-w-4xl space-y-4 pt-2">
+      <SettingsTable title="Brand & company">
+          <SettingsRow label="Product name (brand)" htmlFor="setting-brand"><Input id="setting-brand" value={cur.brand_name} onChange={(e) => set("brand_name", e.target.value)} /></SettingsRow>
+          <SettingsRow label="Company name" htmlFor="setting-company"><Input id="setting-company" value={cur.company_name} onChange={(e) => set("company_name", e.target.value)} /></SettingsRow>
+          <SettingsRow label="Phone" htmlFor="setting-phone"><Input id="setting-phone" type="tel" value={cur.company_phone ?? ""} onChange={(e) => set("company_phone", e.target.value)} /></SettingsRow>
+          <SettingsRow label="Email" htmlFor="setting-email"><Input id="setting-email" type="email" value={cur.company_email ?? ""} onChange={(e) => set("company_email", e.target.value)} /></SettingsRow>
+          <SettingsRow label="Address" htmlFor="setting-address"><Textarea id="setting-address" rows={2} className="min-h-11 resize-y" value={cur.company_address ?? ""} onChange={(e) => set("company_address", e.target.value)} /></SettingsRow>
+      </SettingsTable>
+      <SettingsTable title="Pricing & scheduling">
+          <SettingsRow label="Sales tax rate (%)" htmlFor="setting-tax"><Input id="setting-tax" type="number" step="0.01" value={(Number(cur.tax_rate) * 100).toFixed(2)} onChange={(e) => set("tax_rate", Number(e.target.value) / 100)} /></SettingsRow>
+          <SettingsRow label="Rate tier names (labor & service calls)">
             <div className="grid grid-cols-2 gap-2">
               {cur.tier_names.map((t, i) => <Input key={i} value={t} onChange={(e) => set("tier_names", cur.tier_names.map((x, j) => (j === i ? e.target.value : x)))} aria-label={`Tier ${i + 1}`} />)}
             </div>
-          </div>
-          <div className="space-y-1"><Label htmlFor="company-timezone">Company time zone</Label><select id="company-timezone" value={cur.time_zone} onChange={(e) => set("time_zone", e.target.value)} className="h-10 w-full rounded-md border bg-background px-2 text-sm">{["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"].map((tz) => <option key={tz} value={tz}>{tz.replaceAll("_", " ")}</option>)}{!["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"].includes(cur.time_zone) && <option value={cur.time_zone}>{cur.time_zone}</option>}</select></div>
-          <div className="space-y-1"><Label>Dispatch day starts at</Label><Input type="time" value={cur.day_start.slice(0, 5)} onChange={(e) => set("day_start", e.target.value)} /></div>
-        </div>
-      </Section>
-      <div className="md:col-span-2"><Button onClick={save} disabled={!v}>Save changes</Button></div>
+          </SettingsRow>
+          <SettingsRow label="Company time zone" htmlFor="company-timezone"><select id="company-timezone" value={cur.time_zone} onChange={(e) => set("time_zone", e.target.value)} className="h-10 w-full min-w-0 rounded-md border bg-background px-2 text-sm">{["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"].map((tz) => <option key={tz} value={tz}>{tz.replaceAll("_", " ")}</option>)}{!["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"].includes(cur.time_zone) && <option value={cur.time_zone}>{cur.time_zone}</option>}</select></SettingsRow>
+          <SettingsRow label="Dispatch day starts at" htmlFor="setting-day-start"><Input id="setting-day-start" type="time" value={cur.day_start.slice(0, 5)} onChange={(e) => set("day_start", e.target.value)} /></SettingsRow>
+      </SettingsTable>
+      <div><Button onClick={save} disabled={!v}>Save changes</Button></div>
       <FinanceSection />
     </div>
   );
@@ -124,15 +119,11 @@ function FinanceSection() {
     toast.success("Labor cost saved"); setRate(null); qc.invalidateQueries({ queryKey: ["finance"] });
   };
   return (
-    !me?.can("view_wages") ? null : <Section title="Labor cost (wage figures)" className="md:col-span-2">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="lcr">Technician labor cost per hour ($)</Label>
-          <div className="flex gap-2"><Input id="lcr" type="number" step="0.01" min="0" value={cur} placeholder="Not set — profit excludes labor" onChange={(e) => setRate(e.target.value)} /><Button variant="outline" onClick={save} disabled={rate == null}>Save</Button></div>
-        </div>
-        <p className="self-end pb-2 text-xs text-muted-foreground">Who sees profit and wage figures is set in Roles & permissions.</p>
-      </div>
-    </Section>
+    !me?.can("view_wages") ? null : <SettingsTable title="Labor cost (wage figures)">
+      <SettingsRow label="Technician labor cost per hour ($)" htmlFor="lcr">
+        <div className="flex min-w-0 flex-wrap gap-2"><Input id="lcr" className="min-w-0 flex-1 basis-28" type="number" step="0.01" min="0" value={cur} placeholder="Not set" onChange={(e) => setRate(e.target.value)} /><Button variant="outline" onClick={save} disabled={rate == null}>Save</Button></div>
+      </SettingsRow>
+    </SettingsTable>
   );
 }
 
