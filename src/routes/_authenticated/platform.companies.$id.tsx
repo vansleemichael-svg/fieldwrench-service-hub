@@ -65,10 +65,12 @@ function CompanyDetail() {
   return (
     <>
       <Link to="/platform/companies" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" />Companies</Link>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <CompanyAvatar name={c.name} className="h-11 w-11" />
-        <div className="min-w-0 flex-1"><h1 className="truncate text-xl font-bold tracking-tight">{c.name}</h1><div className="flex items-center gap-2 text-xs text-muted-foreground"><CompanyStatus status={c.status} />Last active {relativeTime(c.last_activity)}</div></div>
-        <div className="flex flex-wrap gap-2">
+      <div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="flex min-w-0 items-center gap-3">
+          <CompanyAvatar name={c.name} className="h-11 w-11 shrink-0" />
+          <div className="min-w-0"><h1 className="truncate text-xl font-bold tracking-tight">{c.name}</h1><div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><CompanyStatus status={c.status} />Last active {relativeTime(c.last_activity)}</div></div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           {c.status === "active" && <Button className="min-h-11" onClick={() => setDlg("enter")}>Enter workspace</Button>}
           {c.status !== "archived" && <Button variant="outline" className="min-h-11" onClick={() => setDlg("invite")}>Invite Owner</Button>}
         </div>
