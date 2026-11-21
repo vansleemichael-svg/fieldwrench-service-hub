@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { MapPin, Phone, Plus, Mail, Pencil, Trash2 } from "lucide-react";
 import { useMe } from "@/lib/auth";
@@ -14,9 +14,13 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fmtDate, fullAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { customerDetailQuery } from "@/lib/data";
 import { NewWorkOrderButton } from "@/components/fw/NewWorkOrderButton";
 
 export const Route = createFileRoute("/_authenticated/_office/customers/$id")({
+  loader: async ({ context, params }) => { await context.queryClient.ensureQueryData(customerDetailQuery(params.id)); },
+  errorComponent: ({ error }) => <ErrorState error={error} />,
+  notFoundComponent: () => <ErrorState error={new Error("Customer not found")} />,
   head: () => ({ meta: [{ title: "Customer — FieldWrench Pro" }, { name: "description", content: "Customer, locations, equipment and history." }, { property: "og:title", content: "Customer — FieldWrench Pro" }, { property: "og:description", content: "Customer details." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CustomerPage,
 });
@@ -41,14 +45,7 @@ function CustomerPage() {
     },
     onError: (e) => toast.error((e as Error).message),
   });
-  const q = useQuery({
-    queryKey: ["customer", id],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("customers").select("*, locations(*), work_orders(id,number,status,scheduled_date,description)").eq("id", id).maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const q = useSuspenseQuery(customerDetailQuery(id));
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorState error={q.error ?? new Error("Customer not found")} />;
   const c = q.data;

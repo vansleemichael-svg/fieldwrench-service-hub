@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Bookmark, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { WO_LIST_SELECT, useEmployees, useJobGroups, type WoListRow } from "@/lib/data";
+import { workOrdersQuery, employeesQuery, jobGroupsQuery, type WoListRow } from "@/lib/data";
 import { useMe } from "@/lib/auth";
 import { removeWoFiles } from "@/lib/media";
 import { fmtDate, fmtTime, STATUSES, STATUS_DOT, STATUS_LABEL, type WoStatus, toDateKey } from "@/lib/format";
@@ -26,6 +26,10 @@ interface Search {
 
 export const Route = createFileRoute("/_authenticated/_office/work-orders/")({
   validateSearch: (s: Record<string, unknown>): Search => pickStrings(s, ["q", "status", "group", "tech", "from", "to"] as const),
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context, deps }) => { await Promise.all([context.queryClient.ensureQueryData(workOrdersQuery(deps)), context.queryClient.ensureQueryData(employeesQuery), context.queryClient.ensureQueryData(jobGroupsQuery)]); },
+  errorComponent: ({ error }) => <ErrorState error={error} />,
+  notFoundComponent: () => <ErrorState error={new Error("Work orders not found")} />,
   head: () => ({ meta: [{ title: "Work orders — FieldWrench Pro" }, { name: "description", content: "Search and filter all work orders." }, { property: "og:title", content: "Work orders — FieldWrench Pro" }, { property: "og:description", content: "Search and filter all work orders." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: WorkOrders,
 });
@@ -59,8 +63,8 @@ function WorkOrders() {
     },
     onError: (e) => toast.error((e as Error).message),
   });
-  const { data: emps } = useEmployees();
-  const { data: groups } = useJobGroups();
+  const { data: emps } = useSuspenseQuery(employeesQuery);
+  const { data: groups } = useSuspenseQuery(jobGroupsQuery);
   const [q, setQ] = useState(s.q ?? "");
   const [saved, setSaved] = useState<{ name: string; search: Search }[]>([]);
   useEffect(() => setSaved(JSON.parse(localStorage.getItem(VIEWS_KEY) ?? "[]")), []);
@@ -71,27 +75,7 @@ function WorkOrders() {
 
   const resolve = (v?: string) => (v === "__today" ? today() : v);
   const statuses = s.status?.split(",") as WoStatus[] | undefined;
-  const list = useQuery({
-    queryKey: ["wo-list", s],
-    queryFn: async () => {
-      let qb = supabase.from("work_orders").select(WO_LIST_SELECT).order("scheduled_date", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false }).limit(300);
-      if (statuses?.length) qb = qb.in("status", statuses);
-      if (s.group) qb = qb.eq("job_group_id", s.group);
-      if (s.from) qb = qb.gte("scheduled_date", resolve(s.from)!);
-      if (s.to) qb = qb.lte("scheduled_date", resolve(s.to)!);
-      if (s.q) {
-        const t = s.q.replace(/[%,()]/g, " ").trim();
-        const { data: cust } = await supabase.from("customers").select("id").or(`name.ilike.%${t}%,company.ilike.%${t}%,phone.ilike.%${t}%`).limit(50);
-        const ids = (cust ?? []).map((c) => c.id);
-        qb = qb.or([`number.ilike.%${t}%`, `title.ilike.%${t}%`, `description.ilike.%${t}%`, ids.length ? `customer_id.in.(${ids.join(",")})` : null].filter(Boolean).join(","));
-      }
-      const { data, error } = await qb;
-      if (error) throw error;
-      let rows = data as unknown as WoListRow[];
-      if (s.tech) rows = rows.filter((r) => r.work_order_assignments.some((a) => a.employee_id === s.tech));
-      return rows;
-    },
-  });
+  const list = useSuspenseQuery(workOrdersQuery(s));
 
   const toggleStatus = (st: WoStatus) => {
     const set = new Set(statuses ?? []);

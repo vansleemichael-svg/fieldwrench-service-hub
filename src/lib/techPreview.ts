@@ -22,6 +22,12 @@ export function useTechPreview(): TechPreview | null {
   return raw ? (JSON.parse(raw) as TechPreview) : null;
 }
 
+/** Client-side route loaders read the same tab-scoped preview as the UI. */
+export function getTechPreview(): TechPreview | null {
+  const raw = read();
+  return raw ? (JSON.parse(raw) as TechPreview) : null;
+}
+
 /** Whose schedule the tech app shows, and whether changes are blocked. */
 export function useTechIdentity() {
   const { data: me } = useMe();

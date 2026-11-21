@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Car, LogIn, LogOut, MapPin, Navigation, Pause, Phone, PlayCircle } from "lucide-react";
 import { minutesBetween, missingCheckoutFields } from "@/lib/checkout";
@@ -20,13 +20,16 @@ import { useLocalDraft } from "@/lib/useLocalDraft";
 import { requireWritten } from "@/lib/writeSafety";
 
 export const Route = createFileRoute("/_authenticated/tech/jobs/$id")({
+  loader: async ({ context, params }) => { await context.queryClient.ensureQueryData(woDetailQuery(params.id)); },
+  errorComponent: ({ error }) => <ErrorState error={error} />,
+  notFoundComponent: () => <ErrorState error={new Error("Job not found or not assigned to you")} />,
   head: () => ({ meta: [{ title: "Technician job — FieldWrench Pro" }, { name: "description", content: "Assigned service work order and technician job details." }, { property: "og:title", content: "Technician job — FieldWrench Pro" }, { property: "og:description", content: "Assigned service work order and technician job details." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: TechJob,
 });
 
 function TechJob() {
   const { id } = Route.useParams();
-  const q = useQuery(woDetailQuery(id));
+  const q = useSuspenseQuery(woDetailQuery(id));
   const { data: notifications } = useNotifications();
   const moved = notifications?.find((n) => n.work_order_id === id)?.type === "removed";
   if ((moved && !q.data) || (q.isSuccess && !q.data)) return <div className="p-4"><div role="alert" className="border-l-4 border-primary bg-accent p-3 text-sm font-semibold">This job was moved off your schedule</div><Link to="/tech" className="inline-flex min-h-12 items-center text-sm">Back to schedule</Link></div>;

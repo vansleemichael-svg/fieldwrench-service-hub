@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Suspense, useState } from "react";
+import { useMutation, useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Clock, Copy, Paperclip, Printer } from "lucide-react";
 import { toast } from "sonner";
@@ -10,9 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { PinnedTabsList, pinnedTrigger } from "@/components/fw/PinnedTabs";
-import { More } from "@/components/fw/common";
+import { Loading, More } from "@/components/fw/common";
 import { useMe, useSettings } from "@/lib/auth";
-import { logActivity, useEmployees, type WoDetail } from "@/lib/data";
+import { logActivity, useEmployees, woPaymentsQuery, type WoDetail } from "@/lib/data";
 import { useLookups, type Lookups } from "@/lib/lookups";
 import { amountDue, equipmentLine, jobNo, stampPrefix } from "@/lib/pricing";
 import { fmtDateTime, fmtMoney, fmtTime, lineTotals } from "@/lib/format";
@@ -105,7 +105,7 @@ export function JobWorkspace({ wo, mode, tab: tabProp, onTab, wrapExtra, timeExt
       <TabsContent value="wrap" className="space-y-4">
         {wrapExtra}
         <Signature wo={wo} />
-        <Payment wo={wo} />
+        <Suspense fallback={<Loading />}><Payment wo={wo} /></Suspense>
       </TabsContent>
     </Tabs>
   );
@@ -474,6 +474,7 @@ function Attachments({ wo, mode, inline = false }: { wo: WoDetail; mode: Mode; i
 }
 
 function Payment({ wo }: { wo: WoDetail }) {
+  const { data: payments } = useSuspenseQuery(woPaymentsQuery(wo.id));
   const qc = useQueryClient();
   const { data: lk } = useLookups();
   const { data: settings } = useSettings();
@@ -481,7 +482,7 @@ function Payment({ wo }: { wo: WoDetail }) {
   const [num, setNum] = useState("");
   const [amt, setAmt] = useState("");
   const total = wo.invoices[0] ? Number(wo.invoices[0].total) : lineTotals(wo.work_order_line_items, Number(settings?.tax_rate ?? 0)).total;
-  const due = amountDue(total, wo.payments);
+  const due = amountDue(total, payments);
   const apply = useMutation({
     mutationFn: async () => {
       const a = Number(amt);
@@ -507,8 +508,8 @@ function Payment({ wo }: { wo: WoDetail }) {
       <table className="mt-4 w-full text-sm">
         <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1 font-medium">Date</th><th className="font-medium">Reference</th><th className="font-medium">Number</th><th className="text-right font-medium">Amount</th></tr></thead>
         <tbody>
-          {wo.payments.length === 0 && <tr><td colSpan={4} className="py-3 text-center text-muted-foreground">No payments applied.</td></tr>}
-          {wo.payments.map((p) => <tr key={p.id} className="border-t"><td className="py-1.5">{fmtDateTime(p.created_at)}</td><td>{lk?.paymentRefs.find((r) => r.id === p.reference_id)?.name ?? "—"}</td><td>{p.ref_number ?? "—"}</td><td className="tabular text-right">{fmtMoney(p.amount)}</td></tr>)}
+          {payments.length === 0 && <tr><td colSpan={4} className="py-3 text-center text-muted-foreground">No payments applied.</td></tr>}
+          {payments.map((p) => <tr key={p.id} className="border-t"><td className="py-1.5">{fmtDateTime(p.created_at)}</td><td>{lk?.paymentRefs.find((r) => r.id === p.reference_id)?.name ?? "—"}</td><td>{p.ref_number ?? "—"}</td><td className="tabular text-right">{fmtMoney(p.amount)}</td></tr>)}
         </tbody>
       </table>
       <p className="mt-2 text-xs text-muted-foreground">Total {fmtMoney(total)} · card processing is not connected; record payments taken here.</p>

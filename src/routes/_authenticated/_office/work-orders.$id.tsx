@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FileText, MapPin, Phone } from "lucide-react";
 import { toast } from "sonner";
@@ -20,13 +20,16 @@ import { requireWritten } from "@/lib/writeSafety";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_office/work-orders/$id")({
+  loader: async ({ context, params }) => { await context.queryClient.ensureQueryData(woDetailQuery(params.id)); },
+  errorComponent: ({ error }) => <ErrorState error={error} />,
+  notFoundComponent: () => <ErrorState error={new Error("Job not found or not assigned to you")} />,
   head: () => ({ meta: [{ title: "Work order — FieldWrench Pro" }, { name: "description", content: "FieldWrench Pro service work order, equipment and completion details." }, { property: "og:title", content: "Work order — FieldWrench Pro" }, { property: "og:description", content: "Service work order, equipment and completion details." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: WorkOrderPage,
 });
 
 function WorkOrderPage() {
   const { id } = Route.useParams();
-  const q = useQuery(woDetailQuery(id));
+  const q = useSuspenseQuery(woDetailQuery(id));
   if (q.isLoading) return <Loading />;
   if (q.error) return <ErrorState error={q.error} retry={q.refetch} />;
   if (!q.data) return <ErrorState error={new Error("Work order not found")} />;
@@ -58,7 +61,7 @@ function Detail({ wo }: { wo: WoDetail }) {
   };
   const patch = useMutation({
     mutationFn: async (p: Partial<WoDetail>) => {
-      const { customers: _c, locations: _l, job_groups: _g, work_order_assignments: _a, work_order_equipment: _e, work_order_line_items: _li, work_order_photos: _p, invoices: _i, payments: _pay, ...rest } = p as WoDetail;
+      const { customers: _c, locations: _l, job_groups: _g, work_order_assignments: _a, work_order_equipment: _e, work_order_line_items: _li, work_order_photos: _p, invoices: _i, ...rest } = p as WoDetail;
       const { error } = await supabase.from("work_orders").update(rest).eq("id", wo.id);
       if (error) throw error;
     },

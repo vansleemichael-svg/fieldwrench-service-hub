@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   BookOpen,
   CalendarRange,
@@ -17,7 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 import { signOut, useMe, useSettings } from "@/lib/auth";
 import { DisplayControls } from "./DisplayControls";
-import { CommandPalette } from "./CommandPalette";
 import { BrandMark } from "./BrandMark";
 import { ActingBanner } from "./ActingBanner";
 import { BRAND } from "@/lib/brand";
@@ -29,6 +28,7 @@ import type { Permission } from "@/lib/permissions";
 import { GROUP_LABEL } from "@/lib/permissions";
 /** Nav items that need a permission (any of). */
 const NEEDS: Record<string, Permission[]> = { "/analytics": ["view_analytics"], "/import": ["import_data"], "/settings": ["manage_settings", "manage_users", "manage_roles"] };
+const CommandPalette = lazy(() => import("./CommandPalette").then((m) => ({ default: m.CommandPalette })));
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, key: "d" },
   { to: "/dispatch", label: "Dispatch", icon: CalendarRange, key: "b" },
@@ -217,7 +217,7 @@ export function OfficeShell() {
         <Outlet />
       </main>
       {me?.isStaff && ["/dashboard", "/dispatch", "/work-orders", "/work-orders/", "/customers", "/customers/"].includes(path) && <Button asChild size="icon" className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-4 z-30 h-14 w-14 rounded-full shadow-lift md:hidden"><Link to="/work-orders/new" aria-label="New work order" title="New work order"><Plus className="h-6 w-6" /></Link></Button>}
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      {paletteOpen && <Suspense fallback={null}><CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} /></Suspense>}
     </div>
     </div>
   );

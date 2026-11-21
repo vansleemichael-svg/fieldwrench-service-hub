@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
-import { woDetailQuery } from "@/lib/data";
+import { woDetailQuery, woPaymentsQuery } from "@/lib/data";
 import { useEmployees } from "@/lib/data";
 import { useSettings } from "@/lib/auth";
 import { useLookups } from "@/lib/lookups";
@@ -19,17 +19,19 @@ export const Route = createFileRoute("/_authenticated/print/wo/$id")({
 function PrintWo() {
   const { id } = Route.useParams();
   const q = useQuery(woDetailQuery(id));
+  const payments = useQuery(woPaymentsQuery(id));
   const { data: s } = useSettings();
   const { data: lk } = useLookups();
   const { data: emps } = useEmployees();
   const sig = useSignedUrls(q.data?.signature_path ? [q.data.signature_path] : []);
-  if (q.isLoading) return <Loading />;
+  if (q.isLoading || payments.isLoading) return <Loading />;
+  if (payments.error) return <ErrorState error={payments.error} retry={payments.refetch} />;
   if (!q.data) return <ErrorState error={q.error ?? new Error("Work order not found")} />;
   const wo = q.data;
   const c = wo.customers!;
   const lines = wo.work_order_line_items.filter((l) => !l.do_not_print);
   const t = lineTotals(lines, Number(s?.tax_rate ?? 0));
-  const paid = wo.payments.reduce((a, p) => a + Number(p.amount), 0);
+  const paid = (payments.data ?? []).reduce((a, p) => a + Number(p.amount), 0);
   const name = (eid: string) => emps?.find((e) => e.id === eid)?.full_name ?? "";
   const eqs = wo.work_order_equipment.map((e) => e.equipment).filter(Boolean) as NonNullable<(typeof wo.work_order_equipment)[number]["equipment"]>[];
   const checklist = (Array.isArray(wo.checklist) ? wo.checklist : []) as { label: string; done: boolean }[];

@@ -39,7 +39,7 @@ export const tc = (t: ColorToken) => ({
   fg: `var(--${t}-fg)`,
 });
 
-const colorsQuery = (uid: string | undefined) =>
+export const colorsQuery = (uid: string | undefined) =>
   queryOptions({
     queryKey: ["tech-colors", uid],
     enabled: !!uid,
@@ -80,16 +80,18 @@ export const DEFAULT_PREFS: Prefs = { default_board_view: "all", board_techs: []
 /** "auto" = compact on phone-width screens, comfortable on desktop. */
 export const resolveDensity = (d: Density) => d === "auto" ? (matchMedia("(max-width: 767px)").matches ? "compact" : "comfortable") : d;
 
-export function usePrefs() {
-  const { data: me } = useMe();
-  return useQuery({
-    queryKey: ["prefs", me?.userId],
-    enabled: !!me,
+export const prefsQuery = (uid: string | undefined) => queryOptions({
+    queryKey: ["prefs", uid],
+    enabled: !!uid,
     queryFn: async (): Promise<Prefs> => {
       const { data } = await supabase.from("user_preferences").select("default_board_view,board_techs,theme,text_size,high_contrast,reduce_motion,readable_font,density").maybeSingle();
       return data ? ({ ...DEFAULT_PREFS, ...data } as Prefs) : DEFAULT_PREFS;
     },
   });
+
+export function usePrefs() {
+  const { data: me } = useMe();
+  return useQuery(prefsQuery(me?.userId));
 }
 
 export function useSavePrefs() {

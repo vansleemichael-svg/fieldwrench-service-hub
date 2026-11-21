@@ -1,6 +1,6 @@
 import { useMe } from "@/lib/auth";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
@@ -26,19 +26,19 @@ import { ChevronLeft, ChevronRight, GripVertical, MapPin, Users } from "lucide-r
 import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { WO_LIST_SELECT, useEmployees, type WoListRow } from "@/lib/data";
-import { useSettings } from "@/lib/auth";
+import { boardQuery, employeesQuery, type WoListRow } from "@/lib/data";
+import { settingsQuery } from "@/lib/auth";
 import { fmtTime, STATUS_BORDER, STATUS_LABEL, toDateKey } from "@/lib/format";
 import { dropSafety } from "@/lib/notificationRules";
 import { moveItem, packColumn, reassignTechnician } from "@/lib/schedule";
 import { ErrorState, Loading, PriorityBadge, StatusCodeBadge } from "@/components/fw/common";
-import { useLookups } from "@/lib/lookups";
+import { statusCodesQuery } from "@/lib/lookups";
 import { jobNo } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { pickStrings } from "@/lib/search";
-import { resolveTechColors, tc, usePrefs, useSavePrefs, useTechColorChoices, type BoardView, type ColorToken } from "@/lib/techColors";
+import { colorsQuery, prefsQuery, resolveTechColors, tc, useSavePrefs, type BoardView, type ColorToken } from "@/lib/techColors";
 
 import { useUnassignJob } from "@/lib/dispatch";
 import { NewWorkOrderButton } from "@/components/fw/NewWorkOrderButton";
@@ -47,6 +47,19 @@ const PANEL = "__panel";
 
 export const Route = createFileRoute("/_authenticated/_office/dispatch")({
   validateSearch: (s: Record<string, unknown>) => pickStrings(s, ["date"] as const),
+  loaderDeps: ({ search }) => ({ date: search.date ?? toDateKey(new Date()) }),
+  loader: async ({ context, deps }) => {
+    const me = context.queryClient.getQueryData<import("@/lib/auth").Me>(["me"]);
+    await Promise.all([
+      context.queryClient.ensureQueryData(boardQuery(deps.date)),
+      context.queryClient.ensureQueryData(employeesQuery),
+      context.queryClient.ensureQueryData(settingsQuery),
+      context.queryClient.ensureQueryData(statusCodesQuery),
+      ...(me ? [context.queryClient.ensureQueryData(colorsQuery(me.userId)), context.queryClient.ensureQueryData(prefsQuery(me.userId))] : []),
+    ]);
+  },
+  errorComponent: ({ error }) => <ErrorState error={error} />,
+  notFoundComponent: () => <ErrorState error={new Error("Dispatch not found")} />,
   head: () => ({ meta: [{ title: "Dispatch board — FieldWrench Pro" }, { name: "description", content: "Drag-and-drop daily technician schedule." }, { property: "og:title", content: "Dispatch board — FieldWrench Pro" }, { property: "og:description", content: "Drag-and-drop daily technician schedule." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dispatch,
 });
@@ -60,13 +73,14 @@ function Dispatch() {
   const date = search.date ?? toDateKey(new Date());
   const qc = useQueryClient();
   const unassign = useUnassignJob();
-  const { data: settings } = useSettings();
-  const { data: emps } = useEmployees();
+  const { data: me } = useMe();
+  const { data: settings } = useSuspenseQuery(settingsQuery);
+  const { data: emps } = useSuspenseQuery(employeesQuery);
   const techs = useMemo(() => (emps ?? []).filter((e) => e.active), [emps]);
   const dayStart = (settings?.day_start ?? "08:00").slice(0, 5);
-  const { data: choices } = useTechColorChoices();
+  const { data: choices } = useSuspenseQuery(colorsQuery(me?.userId));
   const colors = useMemo(() => resolveTechColors(techs.map((t) => t.id), choices ?? {}), [techs, choices]);
-  const { data: prefs } = usePrefs();
+  const { data: prefs } = useSuspenseQuery(prefsQuery(me?.userId));
   const savePrefs = useSavePrefs();
   const [view, setView] = useState<BoardView>("all");
   const [picked, setPicked] = useState<string[]>([]);
@@ -77,7 +91,6 @@ function Dispatch() {
     setView(prefs.default_board_view);
     setPicked(prefs.board_techs.filter((id) => techs.some((t) => t.id === id)));
   }, [prefs, techs]);
-  const { data: me } = useMe();
   const full = me ? me.can("view_full_dispatch") : true;
   useEffect(() => { if (!full && view !== "single") { setView("single"); setPicked((p) => [p[0] ?? techs[0]?.id ?? ""].filter(Boolean)); } }, [full, view, techs]);
   const visible = view === "all" ? techs : techs.filter((t) => (view === "single" ? picked[0] === t.id : picked.includes(t.id)));
@@ -86,18 +99,7 @@ function Dispatch() {
   const mSel = mobileSel || picked[0] || (full ? "all" : techs[0]?.id ?? "");
   const choose = (v: BoardView, ids: string[]) => { setView(v); setPicked(ids); savePrefs.mutate({ board_techs: ids }); };
 
-  const board = useQuery({
-    queryKey: ["board", date],
-    queryFn: async () => {
-      const [day, unsched] = await Promise.all([
-        supabase.from("work_orders").select(WO_LIST_SELECT).eq("scheduled_date", date).neq("status", "cancelled").order("sort_order").order("scheduled_start"),
-        supabase.from("work_orders").select(WO_LIST_SELECT).eq("status", "unscheduled").order("priority", { ascending: false }).order("created_at"),
-      ]);
-      if (day.error) throw day.error;
-      if (unsched.error) throw unsched.error;
-      return { day: day.data as unknown as WoListRow[], unsched: unsched.data as unknown as WoListRow[] };
-    },
-  });
+  const board = useSuspenseQuery(boardQuery(date));
 
   const [lists, setLists] = useState<Lists>({});
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -366,8 +368,8 @@ function SortableTile({ w, onOpen, token, onUnassign }: { w: WoListRow; onOpen: 
 function Tile({ w, overlay, token, ghost }: { w: WoListRow; overlay?: boolean; token?: ColorToken | undefined; ghost?: boolean }) {
   const c = token ? tc(token) : null;
   const techCount = w.work_order_assignments.length;
-  const { data: lk } = useLookups();
-  const sc = lk?.statusCodes.find((c) => c.id === w.status_code_id);
+  const { data: statusCodes } = useQuery(statusCodesQuery);
+  const sc = statusCodes?.find((c) => c.id === w.status_code_id);
   return (
     <div className={cn("rounded-md border border-l-4 p-2.5 text-left shadow-tile", !c && "bg-card", !c && STATUS_BORDER[w.status], ghost ? "cursor-pointer border-dashed" : "cursor-grab active:cursor-grabbing", overlay && "rotate-1 shadow-lift")}
       style={c ? { background: c.soft, borderLeftColor: c.solid } : undefined}>

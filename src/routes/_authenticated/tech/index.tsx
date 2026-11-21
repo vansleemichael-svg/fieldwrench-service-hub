@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ChevronLeft, ChevronRight, History, MapPin, Pencil, Search, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useMe } from "@/lib/auth";
-import { useTechIdentity } from "@/lib/techPreview";
-import { WO_LIST_SELECT, useEmployees, type WoListRow } from "@/lib/data";
-import { useStatusCodes } from "@/lib/lookups";
+import { meQuery, useMe } from "@/lib/auth";
+import { getTechPreview, useTechIdentity } from "@/lib/techPreview";
+import { techScheduleQuery, employeesQuery, useEmployees } from "@/lib/data";
+import { statusCodesQuery, useStatusCodes } from "@/lib/lookups";
 import { jobNo, rangeFor, RANGE_LABEL, type RangeKey } from "@/lib/pricing";
 import { fmtDate, fmtTime, fullAddress, mapsUrl } from "@/lib/format";
 import { firstJobToday } from "@/lib/driveTime";
@@ -19,6 +19,19 @@ import { cn } from "@/lib/utils";
 import { useNotifications } from "@/lib/notifications";
 
 export const Route = createFileRoute("/_authenticated/tech/")({
+  loader: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData(meQuery);
+    if (!me) return;
+    const preview = getTechPreview();
+    const previewing = me.isStaff && (!!preview || !me.isTech);
+    await Promise.all([
+      context.queryClient.ensureQueryData(techScheduleQuery({ range: "today", inv: false, prop: false, employeeId: previewing ? preview?.employeeId ?? null : me.employeeId, previewing, userId: me.userId })),
+      context.queryClient.ensureQueryData(statusCodesQuery),
+      ...(previewing ? [context.queryClient.ensureQueryData(employeesQuery)] : []),
+    ]);
+  },
+  errorComponent: ({ error }) => <ErrorState error={error} />,
+  notFoundComponent: () => <ErrorState error={new Error("Schedule not found")} />,
   head: () => ({ meta: [
     { title: "Today's job schedule — FieldWrench Pro" },
     { name: "description", content: "Your assigned service jobs and today's technician schedule in FieldWrench Pro." },
@@ -30,7 +43,6 @@ export const Route = createFileRoute("/_authenticated/tech/")({
   component: Schedule,
 });
 
-const CACHE = "fw-tech-sched-";
 const DOC_LABEL: Record<string, string> = { work_order: "Work Order", invoice: "Invoice", proposal: "Proposal" };
 const PAGE_SIZES = [10, 25, 50, 100, 500, 0];
 
@@ -50,36 +62,7 @@ function Schedule() {
   const [page, setPage] = useState(0);
   const [term, setTerm] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const key = `${applied.range}-${applied.inv}-${applied.prop}`;
-  const cacheKey = `${CACHE}${me?.userId}-${empId}-${key}`;
-
-  const q = useQuery({
-    queryKey: ["tech-sched", key, empId, ident.previewing, me?.userId],
-    enabled: !!me && (!ident.previewing || !!empId),
-    queryFn: async () => {
-      try {
-        const { from, to } = rangeFor(applied.range, new Date());
-        const types = ["work_order", ...(applied.inv ? ["invoice"] : []), ...(applied.prop ? ["proposal"] : [])];
-        // A separate matching alias preserves the complete crew in the displayed
-        // assignment list while filtering this employee in one database request.
-        const select = empId ? `${WO_LIST_SELECT},assigned:work_order_assignments!inner(employee_id)` : WO_LIST_SELECT;
-        let qb = supabase.from("work_orders").select(select).in("doc_type", types).neq("status", "cancelled").order("scheduled_date", { ascending: applied.range === "today" || applied.range.startsWith("next") || applied.range === "tomorrow" }).order("scheduled_start").limit(2000);
-        if (from) qb = qb.gte("scheduled_date", from);
-        if (to) qb = qb.lte("scheduled_date", to);
-        if (empId) {
-          qb = qb.eq("assigned.employee_id", empId);
-        }
-        const { data, error } = await qb;
-        if (error) throw error;
-        if (!ident.previewing) localStorage.setItem(cacheKey, JSON.stringify(data));
-        return data as unknown as WoListRow[];
-      } catch (e) {
-        const cached = !ident.previewing && !navigator.onLine ? localStorage.getItem(cacheKey) : null;
-        if (cached) return JSON.parse(cached) as WoListRow[];
-        throw e;
-      }
-    },
-  });
+  const q = useSuspenseQuery(techScheduleQuery({ ...applied, employeeId: empId, previewing: ident.previewing, userId: me?.userId ?? "" }));
 
 
   const filtered = useMemo(() => {
@@ -97,7 +80,7 @@ function Schedule() {
     queryKey: ["leave-by", firstToday?.id ?? null, empId, ident.previewing],
     enabled: !!firstToday && !ident.previewing,
     staleTime: 5 * 60_000,
-    queryFn: () => getLeaveBy({ data: { workOrderId: firstToday!.id } }),
+    queryFn: () => { if (!firstToday) throw new Error("No first job"); return getLeaveBy({ data: { workOrderId: firstToday.id } }); },
   });
 
   const code = (id: string | null) => statusCodes?.find((s) => s.id === id);
