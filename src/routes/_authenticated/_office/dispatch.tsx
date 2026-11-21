@@ -1,4 +1,4 @@
-import { useMe } from "@/lib/auth";
+import { meQuery, useMe } from "@/lib/auth";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -42,6 +42,9 @@ import { colorsQuery, prefsQuery, resolveTechColors, tc, useSavePrefs, type Boar
 
 import { useUnassignJob } from "@/lib/dispatch";
 import { NewWorkOrderButton } from "@/components/fw/NewWorkOrderButton";
+import { ShopStopEditor } from "@/components/fw/ShopStopEditor";
+import { shopStopsQuery } from "@/lib/shopStops";
+import type { ReactNode } from "react";
 
 const PANEL = "__panel";
 
@@ -49,12 +52,13 @@ export const Route = createFileRoute("/_authenticated/_office/dispatch")({
   validateSearch: (s: Record<string, unknown>) => pickStrings(s, ["date"] as const),
   loaderDeps: ({ search }) => ({ date: search.date ?? toDateKey(new Date()) }),
   loader: async ({ context, deps }) => {
-    const me = context.queryClient.getQueryData<import("@/lib/auth").Me>(["me"]);
+    const me = await context.queryClient.ensureQueryData(meQuery);
     await Promise.all([
       context.queryClient.ensureQueryData(boardQuery(deps.date)),
       context.queryClient.ensureQueryData(employeesQuery),
       context.queryClient.ensureQueryData(settingsQuery),
       context.queryClient.ensureQueryData(statusCodesQuery),
+      context.queryClient.ensureQueryData(shopStopsQuery(me?.companyId ?? null, deps.date, null, me?.userId ?? "")),
       ...(me ? [context.queryClient.ensureQueryData(colorsQuery(me.userId)), context.queryClient.ensureQueryData(prefsQuery(me.userId))] : []),
     ]);
   },
@@ -77,6 +81,8 @@ function Dispatch() {
   const { data: settings } = useSuspenseQuery(settingsQuery);
   const { data: emps } = useSuspenseQuery(employeesQuery);
   const techs = useMemo(() => (emps ?? []).filter((e) => e.active), [emps]);
+  const { data: stops } = useSuspenseQuery(shopStopsQuery(me?.companyId ?? null, date, null, me?.userId ?? ""));
+  const shopControl = (employeeId: string) => me?.companyId && me.can("manage_shop_stops") && me.group !== "technician" ? <ShopStopEditor companyId={me.companyId} employeeId={employeeId} date={date} timeZone={settings?.time_zone ?? "America/New_York"} stop={stops.find((s) => s.employee_id === employeeId) ?? null} employees={techs} /> : null;
   const dayStart = (settings?.day_start ?? "08:00").slice(0, 5);
   const { data: choices } = useSuspenseQuery(colorsQuery(me?.userId));
   const colors = useMemo(() => resolveTechColors(techs.map((t) => t.id), choices ?? {}), [techs, choices]);
@@ -299,7 +305,7 @@ function Dispatch() {
               {mSel !== PANEL && <UnassignDropZone dragging={!!activeId} />}
               {techs.length === 0 && <p className="p-4 text-sm text-muted-foreground">Add technicians in Settings to start dispatching.</p>}
               {(mSel === "all" ? techs : techs.filter((t) => t.id === mSel)).map((t) => (
-                <Column key={t.id} id={t.id} title={t.full_name} token={colors[t.id]} items={lists[t.id] ?? []} extra={assisting(t.id)} leadName={(w) => nameOf(leadOf(w))} className="w-full border-b" onUnassign={(id) => unassign.mutate(id)} dragging={!!activeId} onOpen={(id) => navigate({ to: "/work-orders/$id", params: { id } })} />
+                <Column key={t.id} id={t.id} title={t.full_name} token={colors[t.id]} items={lists[t.id] ?? []} extra={assisting(t.id)} leadName={(w) => nameOf(leadOf(w))} shopStopControl={shopControl(t.id)} className="w-full border-b" onUnassign={(id) => unassign.mutate(id)} dragging={!!activeId} onOpen={(id) => navigate({ to: "/work-orders/$id", params: { id } })} />
               ))}
               {mSel === PANEL && <Column id={PANEL} title="Unscheduled / unassigned" items={lists[PANEL] ?? []} className="w-full" onUnassign={(id) => unassign.mutate(id)} dragging={!!activeId} onOpen={(id) => navigate({ to: "/work-orders/$id", params: { id } })} />}
             </div>
@@ -317,6 +323,7 @@ function Dispatch() {
                   items={lists[t.id] ?? []}
                   extra={assisting(t.id)}
                   leadName={(w) => nameOf(leadOf(w))}
+                  shopStopControl={shopControl(t.id)}
                   className={cn("shrink-0 border-r", view === "single" ? "w-full max-w-xl" : "w-72")}
                   onUnassign={(id) => unassign.mutate(id)}
                   dragging={!!activeId}
@@ -333,7 +340,7 @@ function Dispatch() {
   );
 }
 
-function Column({ id, title, token, items, extra = [], leadName, className, onOpen, onUnassign, dragging }: { id: string; title: string; token?: ColorToken | undefined; items: WoListRow[]; extra?: WoListRow[]; leadName?: (w: WoListRow) => string; className?: string; onOpen: (id: string) => void; onUnassign: (id: string) => void; dragging: boolean }) {
+function Column({ id, title, token, items, extra = [], leadName, shopStopControl, className, onOpen, onUnassign, dragging }: { id: string; title: string; token?: ColorToken | undefined; items: WoListRow[]; extra?: WoListRow[]; leadName?: (w: WoListRow) => string; shopStopControl?: ReactNode; className?: string; onOpen: (id: string) => void; onUnassign: (id: string) => void; dragging: boolean }) {
   const c = token ? tc(token) : null;
   const { setNodeRef, isOver } = useDroppable({ id });
   const hours = items.reduce((s, w) => s + w.duration_min, 0) / 60;
@@ -343,6 +350,7 @@ function Column({ id, title, token, items, extra = [], leadName, className, onOp
         <span className="truncate text-sm font-semibold">{title}</span>
         <span className="tabular ml-auto text-xs opacity-80">{items.length} · {hours.toFixed(1)}h</span>
       </div>
+      {shopStopControl}
       <SortableContext id={id} items={items.map((w) => w.id)} strategy={verticalListSortingStrategy}>
         <div className={cn("flex-1 space-y-2 overflow-y-auto p-2 transition-colors", isOver && "bg-accent/40")}>
           {id === PANEL && (dragging || items.length === 0) && <div className="min-h-11 border border-dashed border-primary bg-card p-3 text-center text-xs font-medium">Drop here to unassign</div>}

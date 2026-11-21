@@ -323,6 +323,20 @@
       "when": 1795232298865,
       "tag": "0045_drop_global_username_index",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795291356220,
+      "tag": "0046_shop_stops",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795291430558,
+      "tag": "0047_shop_stop_creator_history",
+      "breakpoints": true
     }
   ]
 }

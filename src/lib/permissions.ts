@@ -4,6 +4,7 @@ export const PERMISSIONS = [
   ["view_profit", "See profit, cost & margin"],
   ["view_wages", "See wage / labor cost figures"],
   ["view_full_dispatch", "See the full dispatch board"],
+  ["manage_shop_stops", "Manage technician shop stops"],
   ["approve_discounts", "Approve discounts & invoice reductions"],
   ["approve_refunds", "Approve refunds"],
   ["edit_time_entries", "Correct check-in / check-out times"],

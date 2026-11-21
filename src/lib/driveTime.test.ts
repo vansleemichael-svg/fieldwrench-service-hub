@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { dateKeyIn, driveMinutes, firstJobToday, mapsDirectionsUrl } from "./driveTime";
+import { dateKeyIn, driveMinutes, driveSourceKey, firstJobToday, leaveByTiming, mapsDirectionsUrl } from "./driveTime";
 
 const day = dateKeyIn(new Date(), "America/New_York");
 const job = (id: string, date: string | null, start: string | null) => ({ id, scheduled_date: date, scheduled_start: start });
 
 describe("leave-by drive time", () => {
+  const stop = { id: "TEST-stop", scheduled_start: "2026-11-21T13:00:00Z", duration_min: 30, type: "TEST Prep", notes: null, checklist: [], ride_along_employee_id: null };
+  it("no stop preserves job start minus drive", () => expect(leaveByTiming("2026-11-21T14:00:00Z", 1800)).toEqual({ leaveBy: "2026-11-21T13:30:00.000Z", lateMinutes: 0 }));
+  it("never departs before a stop ends", () => expect(leaveByTiming("2026-11-21T13:45:00Z", 1800, stop)).toEqual({ leaveBy: "2026-11-21T13:30:00.000Z", lateMinutes: 15 }));
+  it("a stop does not force an earlier unnecessary departure", () => expect(leaveByTiming("2026-11-21T15:00:00Z", 1800, stop).leaveBy).toBe("2026-11-21T14:30:00.000Z"));
+  it("separates tenant/employee route cache keys", () => expect(driveSourceKey("TEST-A", "tech", "shop", "job", "start", stop)).not.toBe(driveSourceKey("TEST-B", "tech", "shop", "job", "start", stop)));
+  it("refreshes route cache when stop end changes", () => expect(driveSourceKey("TEST-A", "tech", "shop", "job", "start", stop)).not.toBe(driveSourceKey("TEST-A", "tech", "shop", "job", "start", { ...stop, duration_min: 45 })));
   it("picks only the earliest job of today", () => {
     const rows = [
       job("later", day, `${day}T14:00:00`),

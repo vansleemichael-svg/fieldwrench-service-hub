@@ -1546,6 +1546,82 @@ export type Database = {
           },
         ]
       }
+      shop_stops: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          checklist: Json
+          company_id: string
+          created_at: string
+          created_by: string
+          duration_min: number
+          employee_id: string
+          id: string
+          notes: string | null
+          ride_along_employee_id: string | null
+          scheduled_start: string
+          stop_date: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          checklist?: Json
+          company_id?: string
+          created_at?: string
+          created_by: string
+          duration_min: number
+          employee_id: string
+          id?: string
+          notes?: string | null
+          ride_along_employee_id?: string | null
+          scheduled_start: string
+          stop_date: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          checklist?: Json
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          duration_min?: number
+          employee_id?: string
+          id?: string
+          notes?: string | null
+          ride_along_employee_id?: string | null
+          scheduled_start?: string
+          stop_date?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_stops_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_stops_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_stops_ride_along_employee_id_fkey"
+            columns: ["ride_along_employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       status_codes: {
         Row: {
           code: string
@@ -2489,6 +2565,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acknowledge_shop_stop: {
+        Args: { _stop: string }
+        Returns: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          checklist: Json
+          company_id: string
+          created_at: string
+          created_by: string
+          duration_min: number
+          employee_id: string
+          id: string
+          notes: string | null
+          ride_along_employee_id: string | null
+          scheduled_start: string
+          stop_date: string
+          type: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "shop_stops"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       acting_company: { Args: { _user_id: string }; Returns: string }
       acting_expires_at: { Args: never; Returns: string }
       can_access_media: { Args: { _name: string }; Returns: boolean }
@@ -2507,6 +2609,10 @@ export type Database = {
       company_member_ids: { Args: { _company: string }; Returns: string[] }
       current_company_id: { Args: never; Returns: string }
       current_employee_id: { Args: never; Returns: string }
+      delete_shop_stop: {
+        Args: { _date: string; _employee: string }
+        Returns: boolean
+      }
       delete_work_order: { Args: { _wo: string }; Returns: undefined }
       dispatch_apply: { Args: { _items: Json }; Returns: undefined }
       duplicate_work_order: { Args: { _wo: string }; Returns: string }
@@ -2706,6 +2812,41 @@ export type Database = {
       tech_job_action: {
         Args: { _action: string; _position?: Json; _wo: string }
         Returns: undefined
+      }
+      upsert_shop_stop: {
+        Args: {
+          _checklist?: Json
+          _date: string
+          _duration: number
+          _employee: string
+          _notes?: string
+          _ride_along?: string
+          _start: string
+          _type: string
+        }
+        Returns: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          checklist: Json
+          company_id: string
+          created_at: string
+          created_by: string
+          duration_min: number
+          employee_id: string
+          id: string
+          notes: string | null
+          ride_along_employee_id: string | null
+          scheduled_start: string
+          stop_date: string
+          type: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "shop_stops"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       user_company: { Args: { _user_id: string }; Returns: string }
       user_group: { Args: { _user_id: string }; Returns: string }

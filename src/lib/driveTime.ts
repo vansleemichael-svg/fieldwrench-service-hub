@@ -1,4 +1,15 @@
 /** Pure helpers behind the technician "leave by" line. Safe in the browser and on the server. */
+import { stopEnd, stopFingerprint, type StopTiming } from "./shopStopRules";
+
+export function driveSourceKey(companyId: string, employeeId: string, origin: string, dest: string, start: string, stop: StopTiming | null): string {
+  return JSON.stringify([companyId, employeeId, origin, dest, start, stopFingerprint(stop)]);
+}
+export function leaveByTiming(start: string, durationS: number, stop: StopTiming | null = null) {
+  const jobStart = Date.parse(start);
+  const recommended = jobStart - durationS * 1000;
+  const departure = stop ? Math.max(recommended, Date.parse(stopEnd(stop))) : recommended;
+  return { leaveBy: new Date(departure).toISOString(), lateMinutes: Math.max(0, Math.ceil((departure + durationS * 1000 - jobStart) / 60_000)) };
+}
 
 export interface DriveJobRow {
   id: string;

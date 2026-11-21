@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { dateKeyIn, driveMinutes, mapsDirectionsUrl } from "./driveTime";
+import { dateKeyIn, driveMinutes, driveSourceKey, leaveByTiming, mapsDirectionsUrl } from "./driveTime";
+import { stopEnd } from "./shopStopRules";
 
 const CACHE_MS = 30 * 60_000; // one Maps call per job at most every 30 minutes
 
@@ -8,6 +9,7 @@ export interface LeaveBy {
   leaveBy: string;
   minutes: number;
   navUrl: string;
+  lateMinutes: number;
 }
 
 /**
@@ -27,12 +29,15 @@ export const getLeaveBy = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<LeaveBy | null> => {
     const key = process.env["GOOGLE_MAPS_API_KEY"];
     if (!key) return null;
+    const { data: companyId, error: companyError } = await context.supabase.rpc("current_company_id");
+    if (companyError || !companyId) return null;
 
     // Someone with their own field identity only; office staff get no line.
     const { data: emp } = await context.supabase
       .from("employees")
       .select("id")
       .eq("user_id", context.userId)
+      .eq("company_id", companyId)
       .maybeSingle();
     if (!emp) return null;
 
@@ -41,6 +46,7 @@ export const getLeaveBy = createServerFn({ method: "POST" })
       .from("work_orders")
       .select("id,company_id,scheduled_date,scheduled_start,locations(address,city,state,zip)")
       .eq("id", data.workOrderId)
+      .eq("company_id", companyId)
       .maybeSingle();
     if (error || !wo || !wo.scheduled_date || !wo.scheduled_start) return null;
 
@@ -61,6 +67,7 @@ export const getLeaveBy = createServerFn({ method: "POST" })
       .from("work_orders")
       .select("id,assigned:work_order_assignments!inner(employee_id)")
       .eq("assigned.employee_id", emp.id)
+      .eq("company_id", companyId)
       .eq("doc_type", "work_order")
       .neq("status", "cancelled")
       .eq("scheduled_date", wo.scheduled_date)
@@ -76,7 +83,9 @@ export const getLeaveBy = createServerFn({ method: "POST" })
     const dest = [l?.address, [l?.city, l?.state].filter(Boolean).join(", "), l?.zip].filter(Boolean).join(" ");
     if (!dest) return null;
 
-    const sourceKey = `${origin}|${dest}|${wo.scheduled_start}`;
+    const { data: stop, error: stopError } = await context.supabase.from("shop_stops").select("id,scheduled_start,duration_min,type,notes,checklist,ride_along_employee_id").eq("company_id", companyId).eq("employee_id", emp.id).eq("stop_date", wo.scheduled_date).maybeSingle();
+    if (stopError) return null;
+    const sourceKey = driveSourceKey(companyId, emp.id, origin, dest, wo.scheduled_start, stop);
     // The cache table is service-role only; reaching this point already required
     // an RLS-visible job, the caller's own employee record, and the day's first slot.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -84,6 +93,7 @@ export const getLeaveBy = createServerFn({ method: "POST" })
       .from("job_drive_times")
       .select("source_key,duration_s,leave_by,fetched_at")
       .eq("work_order_id", wo.id)
+      .eq("company_id", companyId)
       .maybeSingle();
     if (
       cached &&
@@ -92,7 +102,7 @@ export const getLeaveBy = createServerFn({ method: "POST" })
       cached.leave_by &&
       Date.now() - new Date(cached.fetched_at).getTime() < CACHE_MS
     ) {
-      return { leaveBy: cached.leave_by, minutes: driveMinutes(Number(cached.duration_s)), navUrl: mapsDirectionsUrl(origin, dest) };
+      return { ...leaveByTiming(wo.scheduled_start, Number(cached.duration_s), stop), minutes: driveMinutes(Number(cached.duration_s)), navUrl: mapsDirectionsUrl(origin, dest) };
     }
 
     let durationS: number | null = null;
@@ -111,6 +121,7 @@ export const getLeaveBy = createServerFn({ method: "POST" })
           destination: { address: dest },
           travelMode: "DRIVE",
           routingPreference: "TRAFFIC_AWARE",
+          ...(stop ? { departureTime: new Date(Math.max(Date.now() + 1000, Date.parse(stopEnd(stop)))).toISOString() } : {}),
         }),
       });
       if (res.ok) {
@@ -123,10 +134,10 @@ export const getLeaveBy = createServerFn({ method: "POST" })
     }
     if (!durationS || !Number.isFinite(durationS)) return null;
 
-    const leaveBy = new Date(startMs - durationS * 1000);
+    const timing = leaveByTiming(wo.scheduled_start, durationS, stop);
     await supabaseAdmin
       .from("job_drive_times")
-      .upsert({ work_order_id: wo.id, source_key: sourceKey, duration_s: durationS, leave_by: leaveBy.toISOString(), fetched_at: new Date().toISOString() });
+      .upsert({ work_order_id: wo.id, company_id: companyId, source_key: sourceKey, duration_s: durationS, leave_by: timing.leaveBy, fetched_at: new Date().toISOString() });
 
-    return { leaveBy: leaveBy.toISOString(), minutes: driveMinutes(durationS), navUrl: mapsDirectionsUrl(origin, dest) };
+    return { ...timing, minutes: driveMinutes(durationS), navUrl: mapsDirectionsUrl(origin, dest) };
   });

@@ -4,19 +4,22 @@ import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ChevronLeft, ChevronRight, History, MapPin, Pencil, Search, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { meQuery, useMe } from "@/lib/auth";
+import { meQuery, settingsQuery, useMe } from "@/lib/auth";
 import { getTechPreview, useTechIdentity } from "@/lib/techPreview";
 import { techScheduleQuery, employeesQuery, useEmployees } from "@/lib/data";
 import { statusCodesQuery, useStatusCodes } from "@/lib/lookups";
 import { jobNo, rangeFor, RANGE_LABEL, type RangeKey } from "@/lib/pricing";
 import { fmtDate, fmtTime, fullAddress, mapsUrl } from "@/lib/format";
-import { firstJobToday } from "@/lib/driveTime";
+import { dateKeyIn, firstJobToday } from "@/lib/driveTime";
 import { getLeaveBy } from "@/lib/driveTime.functions";
 import { EmptyState, ErrorState, Loading, StatusCodeBadge } from "@/components/fw/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/lib/notifications";
+import { shopStopsQuery } from "@/lib/shopStops";
+import { ShopStopCard } from "@/components/fw/ShopStopCard";
+import { stopFingerprint } from "@/lib/shopStopRules";
 
 export const Route = createFileRoute("/_authenticated/tech/")({
   loader: async ({ context }) => {
@@ -24,9 +27,12 @@ export const Route = createFileRoute("/_authenticated/tech/")({
     if (!me) return;
     const preview = getTechPreview();
     const previewing = me.isStaff && (!!preview || !me.isTech);
+    const settings = await context.queryClient.ensureQueryData(settingsQuery);
+    const employeeId = previewing ? preview?.employeeId ?? null : me.employeeId;
     await Promise.all([
       context.queryClient.ensureQueryData(techScheduleQuery({ range: "today", inv: false, prop: false, employeeId: previewing ? preview?.employeeId ?? null : me.employeeId, previewing, userId: me.userId })),
       context.queryClient.ensureQueryData(statusCodesQuery),
+      context.queryClient.ensureQueryData(shopStopsQuery(employeeId ? me.companyId : null, dateKeyIn(new Date(), settings?.time_zone), employeeId, me.userId)),
       ...(previewing ? [context.queryClient.ensureQueryData(employeesQuery)] : []),
     ]);
   },
@@ -50,6 +56,7 @@ function Schedule() {
   const { data: notifications } = useNotifications();
   const tag = (id: string) => { const n = notifications?.find((n) => n.work_order_id === id && !n.read_at && n.type !== "removed"); return n ? n.type === "assigned" ? "NEW" : "MOVED" : null; };
   const { data: me } = useMe();
+  const { data: settings } = useSuspenseQuery(settingsQuery);
   const ident = useTechIdentity();
   const empId = ident.employeeId;
   const { data: emps } = useEmployees(ident.previewing);
@@ -63,6 +70,9 @@ function Schedule() {
   const [term, setTerm] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
   const q = useSuspenseQuery(techScheduleQuery({ ...applied, employeeId: empId, previewing: ident.previewing, userId: me?.userId ?? "" }));
+  const stopDate = dateKeyIn(new Date(Date.now() + (applied.range === "tomorrow" ? 86_400_000 : 0)), settings?.time_zone);
+  const { data: stops } = useSuspenseQuery(shopStopsQuery(empId ? me?.companyId ?? null : null, stopDate, empId, me?.userId ?? ""));
+  const stop = stops.find((s) => s.employee_id === empId) ?? null;
 
 
   const filtered = useMemo(() => {
@@ -75,9 +85,9 @@ function Schedule() {
   const rows = size ? filtered.slice(page * size, page * size + size) : filtered;
   // Only the day's earliest job ever asks for a drive time, and the server
   // re-checks that it really is the caller's first job before answering.
-  const firstToday = useMemo(() => firstJobToday(q.data ?? [], undefined, applied.range === "tomorrow" ? 1 : 0), [q.data, applied.range]);
+  const firstToday = useMemo(() => firstJobToday(q.data ?? [], settings?.time_zone, applied.range === "tomorrow" ? 1 : 0), [q.data, applied.range, settings?.time_zone]);
   const { data: drive } = useQuery({
-    queryKey: ["leave-by", firstToday?.id ?? null, empId, ident.previewing],
+    queryKey: ["leave-by", me?.companyId, firstToday?.id ?? null, empId, ident.previewing, stopFingerprint(stop)],
     enabled: !!firstToday && !ident.previewing,
     staleTime: 5 * 60_000,
     queryFn: () => { if (!firstToday) throw new Error("No first job"); return getLeaveBy({ data: { workOrderId: firstToday.id } }); },
@@ -111,6 +121,7 @@ function Schedule() {
         </div>
       </div>
 
+      {stop && <ShopStopCard stop={stop} timeZone={settings?.time_zone ?? "America/New_York"} previewing={ident.previewing} />}
       <div className="mt-4">
         {q.isLoading ? <div role="status" aria-label="Loading today's jobs" className="space-y-3"><span className="sr-only">Loading today's jobs</span>{[0, 1, 2].map((n) => <div key={n} className="space-y-3 rounded-lg border bg-card p-4"><div className="h-4 w-1/3 animate-pulse rounded bg-muted" /><div className="h-5 w-2/3 animate-pulse rounded bg-muted" /><div className="h-4 w-full animate-pulse rounded bg-muted" /></div>)}</div> : q.error ? <ErrorState error={q.error} retry={q.refetch} /> : rows.length === 0 ? <EmptyState title="No jobs found" hint="Try another date range or clear the search." /> : (
           <>
@@ -135,6 +146,7 @@ function Schedule() {
                       {w.id === firstToday?.id && drive && (
                         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold">
                           <span className="tabular">Leave by {fmtTime(drive.leaveBy)} · {drive.minutes} min drive</span>
+                          {drive.lateMinutes > 0 && <span className="text-destructive">Shop Stop conflicts with arrival by {drive.lateMinutes} min</span>}
                           <a href={drive.navUrl} target="_blank" rel="noreferrer" className="rounded-full border border-primary/40 px-2 py-0.5 font-medium text-primary active:bg-muted">Navigate</a>
                         </p>
                       )}
@@ -167,7 +179,7 @@ function Schedule() {
                       <tr key={w.id} className="border-t align-top hover:bg-muted/30">
                         <td className="px-3 py-2"><p className="font-medium">{w.locations?.label ?? w.customers?.name}</p>{w.title && <p className="text-xs font-medium">{w.title}</p>}<p className="text-xs text-muted-foreground">{addr}</p>{w.ai_summary && <p className="line-clamp-2 text-xs text-muted-foreground">{w.ai_summary}</p>}</td>
                         <td className="px-3 py-2 font-mono text-xs">{jobNo(w.customers?.customer_number, w.job_number)}</td>
-                        <td className="tabular whitespace-nowrap px-3 py-2">{fmtDate(w.scheduled_date)}<span className="block text-xs text-muted-foreground">{fmtTime(w.scheduled_start)}–{fmtTime(w.scheduled_end)}</span>{w.id === firstToday?.id && drive && <span className="mt-0.5 block text-xs font-semibold">Leave by {fmtTime(drive.leaveBy)} · {drive.minutes} min drive <a href={drive.navUrl} target="_blank" rel="noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">Navigate</a></span>}</td>
+                        <td className="tabular whitespace-nowrap px-3 py-2">{fmtDate(w.scheduled_date)}<span className="block text-xs text-muted-foreground">{fmtTime(w.scheduled_start)}–{fmtTime(w.scheduled_end)}</span>{w.id === firstToday?.id && drive && <><span className="mt-0.5 block text-xs font-semibold">Leave by {fmtTime(drive.leaveBy)} · {drive.minutes} min drive <a href={drive.navUrl} target="_blank" rel="noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">Navigate</a></span>{drive.lateMinutes > 0 && <span className="block whitespace-normal text-xs text-destructive">Shop Stop conflicts with arrival by {drive.lateMinutes} min</span>}</>}</td>
                         <td className="px-3 py-2 text-xs">{DOC_LABEL[w.doc_type]}</td>
                         <td className="px-3 py-2"><StatusCodeBadge code={code(w.status_code_id)} />{tag(w.id) && <span className="rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">{tag(w.id)}</span>}</td>
                         <td className="max-w-md px-3 py-2"><p className={cn(!exp && "line-clamp-2")}>{w.description}</p>{(w.description?.length ?? 0) > 120 && <button className="text-xs text-primary" onClick={() => toggle(w.id)}>{exp ? "less" : "more"}</button>}</td>
