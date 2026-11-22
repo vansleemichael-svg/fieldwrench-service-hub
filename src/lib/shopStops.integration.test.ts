@@ -41,6 +41,9 @@ function denied(query: string, match: RegExp, n = 10, aal = "aal2", role = "auth
   });
   it("rejects acknowledgement for another technician", () => denied(`${session(12)} ${save(101)}; RESET ROLE; SELECT set_config('fw.stop',(SELECT id::text FROM shop_stops),true); ${session(10)} SELECT acknowledge_shop_stop(current_setting('fw.stop')::uuid)`, /Own Shop Stop not found/));
   it("cross-company reads are empty", () => expect(allowed(`${save()}; ${session(20)} SELECT count(*) FROM shop_stops`)).toMatch(/\n0$/));
+  it("cross-company stop acknowledgement is denied", () => denied(`${session(12)} ${save()}; RESET ROLE; SELECT set_config('fw.stop',(SELECT id::text FROM shop_stops),true); ${session(20)} SELECT acknowledge_shop_stop(current_setting('fw.stop')::uuid)`, /Own Shop Stop not found/, 20));
+  it("cross-company clear is denied", () => denied(`SELECT delete_shop_stop(${id(200)},'2026-11-21')`, /Technician must belong/, 12));
+  it("profile company alone cannot authorize a nonmember actor", () => denied(`RESET ROLE; DELETE FROM user_roles WHERE user_id=${id(13)}; INSERT INTO user_permission_overrides VALUES(${id(13)},${id(1)},'manage_shop_stops',true); ${session(13)} ${save()}`, /Actor must belong/, 13));
   it("denies direct INSERT UPDATE DELETE", () => {
     denied(`INSERT INTO shop_stops(company_id,employee_id,stop_date,scheduled_start,duration_min,type,created_by) VALUES(${id(1)},${id(100)},'2026-11-21','2026-11-21 08:00-05',30,'TEST',${id(10)})`, /permission denied/);
     denied("UPDATE shop_stops SET notes='wipe'", /permission denied/);

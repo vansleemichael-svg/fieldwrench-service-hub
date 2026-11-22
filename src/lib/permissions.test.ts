@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAssignGroup, resolvePermission } from "./permissions";
+import { canAssignGroup, PERMISSIONS, resolvePermission } from "./permissions";
 
 const presets = [
   { group_key: "office", permission: "view_profit", allowed: false },
@@ -8,6 +8,7 @@ const presets = [
 ];
 
 describe("permissions", () => {
+  it("includes the Shop Stop permission key", () => expect(PERMISSIONS.some(([key]) => key === "manage_shop_stops")).toBe(true));
   it.each(["owner", "admin", "supervisor", "office", "technician"] as const)("shop-stop default for %s", (group) => {
     const shop = ["admin", "supervisor", "office", "technician"].map((group_key) => ({ group_key, permission: "manage_shop_stops", allowed: group_key !== "technician" }));
     expect(resolvePermission(group, "manage_shop_stops", shop, [])).toBe(group !== "technician");

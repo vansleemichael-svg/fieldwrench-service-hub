@@ -1,7 +1,8 @@
 # Roadmap
-- [ ] Shop Stop: company-scoped storage/RPCs and permission rollout; isolated security verification
-- [ ] Shop Stop: dispatch inline editor and technician acknowledgement card; TEST-only persisted UI checks
-- [ ] Shop Stop: stop-end-aware leave-by/cache and regression verification; never publish
+- [x] Shop Stop: company-scoped storage/RPCs, permission rollout, auditing and isolated security checks
+- [x] Shop Stop: dispatch inline editor and technician acknowledgement card; authenticated isolated TEST save/read-back/acknowledge/change/clear verified at 390px and desktop
+- [x] Shop Stop: stop-end-aware leave-by/cache and timing regressions; no publishing or optional notifications
+- [ ] Shop Stop hosted-route / Maps verification — blocked by absent authorized live TEST workspace/technician and unavailable Maps credential; isolated persisted controls verified instead
 - [x] Performance: intent preloading/cache, six route loaders, parallel dispatch/status-only lists, narrow detail reads, on-demand palette; 112 tests passed and read-only browser checks completed. Analytics aggregation deferred (no migrations); technician-account checks and reliable dispatch baseline unavailable.
 - [x] Compact settings tables and consistent editable lists; verified at 390px and desktop with isolated UI fixtures; 108 regression tests passed
 - [x] Final security gaps: time-clock boundaries/reasons/audits, console read 2FA, price/invoiced insertion guards, company-only usernames
