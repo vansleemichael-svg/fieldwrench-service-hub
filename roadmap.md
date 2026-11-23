@@ -12,3 +12,5 @@
 - [x] Console design + mobile layout, "Edit with Lovable" badge hidden
 - [ ] Connect each company's web address (e.g. demo.fieldwrenchpro.com) — waits on you deciding to publish/connect the domain
 - [ ] Parts & Inventory Phase 1 — plan revised, awaiting approval
+- [ ] Apply user's 0048 fix before Parts & Inventory 0049 — waits on push to GitHub
+- [ ] Leave-by live test — waits on TEST tech account and shop address

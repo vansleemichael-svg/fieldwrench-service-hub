@@ -1,4 +1,6 @@
-# Parts & Inventory — Phase 1 plan (revised)
+# Parts & Inventory — Phase 1 plan (revised, v3)
+
+Prerequisite: the user's 0048 fix is applied first; this plan starts at 0049.
 
 ## What already exists (kept)
 - Price book items with an on-hand total; stocked categories are material and motor.
@@ -31,6 +33,9 @@
 - Also fires on UPDATE of price_book_item_id, inventory_location_id, line_type: reverse the old effect, apply the new one.
 - Writes job_use / job_return ledger rows in the same transaction. Stock math otherwise unchanged.
 
+**Server-set job part cost**
+- Today unit_cost on job lines comes from the browser (guard_money only blocks negative prices). The 0049 trigger sets unit_cost from the price book item on insert and when the item changes, ignoring any value from the browser. Lines with no price book item keep cost only for users with view_profit; otherwise 0.
+
 **Functions** (security definer, search_path public, revoked from PUBLIC/anon, granted to authenticated, require current company + manage_inventory, ledger rows in the same transaction)
 - Adjust stock (required reason).
 - Transfer between two same-company locations: quantity > 0, different locations, both stock rows locked FOR UPDATE ordered by location_id to avoid deadlocks.
@@ -42,7 +47,9 @@
 
 **Permission**
 - New manage_inventory (separate from edit_price_book), seeded into NULL-company templates and every existing company; added to src/lib/permissions.ts and its test.
-- New "Parts" group preset (office group, parts-focused permissions) seeded as a template.
+- New "Parts" group preset seeded as a template: manage_inventory + view jobs only. No edit_price_book, profit or wages.
+
+**Same build as Step 1:** the price book stock editor and the Wintac importer switch to the new functions, so stock editing never breaks.
 
 ### Step 2 — Migration 0050: technician reads without cost
 - Techs read stock only for their own truck and warehouses.
@@ -52,7 +59,6 @@
 - Compact item × location table with totals; negative stock red; below-minimum flagged.
 - Filters: location, category, below minimum; search by name/part number.
 - Adjust, Transfer, Count, History (inline on desktop, full-screen panel on phone).
-- Price book editor and importer switch to the new functions.
 - Reorder list with CSV export.
 
 ### Step 4 — Technician "My truck"
@@ -64,7 +70,7 @@
   - ledger sum = stock, and on_hand = sum(stock), for every item;
   - cross-company warehouse fallback denied; foreign location id rejected; foreign item id rejected;
   - job line UPDATE of item/location/type reverses and reapplies correctly;
-  - technician cannot read cost; technician cannot write stock;
+  - technician cannot read cost; browser-sent unit_cost is ignored; technician cannot write stock;
   - concurrent opposing transfers complete without deadlock;
   - anon has no access.
 - Browser checks at 390px and desktop with a TEST warehouse, TEST truck and TEST items only. Demo items untouched.
@@ -74,6 +80,5 @@ Purchase orders, vendors, receiving, serialized parts, barcodes, estimates, push
 
 ## Risks / flags
 - The job-parts trigger is billing-adjacent; financial guards from 0042–0045 are not touched, and stock math is covered by tests.
-- Revoking direct writes breaks the current price book stock editor and the importer until Step 3 switches them over. Step 1 and the editor/importer switch should ship together, or the editor is briefly read-only for stock.
 - Unique part numbers/location names: if existing rows already collide, the migration would fail. I'll check for duplicates first and report them instead of changing data.
-- The "Parts" preset needs a defined permission set. Proposed: manage_inventory, edit_price_book, view jobs; no profit or wages.
+- Server-set cost changes existing behavior: a cost typed by hand on a price book line is replaced by the catalog cost.
