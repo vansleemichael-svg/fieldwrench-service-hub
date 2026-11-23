@@ -8,7 +8,8 @@ export const PERMISSIONS = [
   ["approve_discounts", "Approve discounts & invoice reductions"],
   ["approve_refunds", "Approve refunds"],
   ["edit_time_entries", "Correct check-in / check-out times"],
-  ["edit_price_book", "Edit price book & inventory"],
+  ["edit_price_book", "Edit price book & prices"],
+  ["manage_inventory", "Manage inventory & stock"],
   ["manage_settings", "Manage settings, job groups & lists"],
   ["manage_users", "Manage user accounts"],
   ["manage_roles", "Edit roles & permissions"],
@@ -21,9 +22,23 @@ export const PERMISSIONS = [
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number][0];
 
-export type Group = "owner" | "admin" | "supervisor" | "office" | "technician";
-export const GROUP_LABEL: Record<Group, string> = { owner: "Owner", admin: "Admin", supervisor: "Office — Supervisor", office: "Office", technician: "Field Technician" };
-export const EDITABLE_GROUPS: Exclude<Group, "owner">[] = ["admin", "supervisor", "office", "technician"];
+export type Group = "owner" | "admin" | "supervisor" | "parts" | "office" | "technician";
+export const GROUP_LABEL: Record<Group, string> = { owner: "Owner", admin: "Admin", supervisor: "Office — Supervisor", parts: "Office — Parts", office: "Office", technician: "Field Technician" };
+export const EDITABLE_GROUPS: Exclude<Group, "owner">[] = ["admin", "supervisor", "parts", "office", "technician"];
+/** Office presets stored in user_roles.preset. */
+export const OFFICE_PRESETS = ["supervisor", "parts"] as const;
+export const isOfficeGroup = (g: Group | null | undefined) => g === "office" || g === "supervisor" || g === "parts";
+
+/** Group from a user's role rows (mirrors user_group() in the database). */
+export function groupFromRoles(rr: { role: string; preset: string | null }[]): Group | null {
+  if (rr.some((r) => r.role === "owner")) return "owner";
+  if (rr.some((r) => r.role === "admin")) return "admin";
+  if (rr.some((r) => r.role === "office" && r.preset === "supervisor")) return "supervisor";
+  if (rr.some((r) => r.role === "office" && r.preset === "parts")) return "parts";
+  if (rr.some((r) => r.role === "office")) return "office";
+  if (rr.some((r) => r.role === "technician")) return "technician";
+  return null;
+}
 
 /** Owner and Admin accounts can only be created, changed or removed by an Owner. */
 export const isPrivileged = (g: Group | null | undefined) => g === "owner" || g === "admin";

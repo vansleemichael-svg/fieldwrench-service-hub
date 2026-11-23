@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canAssignGroup, PERMISSIONS, resolvePermission } from "./permissions";
+import { canAssignGroup, groupFromRoles, PERMISSIONS, resolvePermission } from "./permissions";
+import { loginDestination } from "./loginDestination";
 
 const presets = [
   { group_key: "office", permission: "view_profit", allowed: false },
@@ -25,5 +26,18 @@ describe("permissions", () => {
     expect(canAssignGroup("admin", "supervisor", "office")).toBe(true);
     expect(canAssignGroup("owner", "owner")).toBe(true);
     expect(canAssignGroup("office", "technician")).toBe(false);
+  });
+
+  it("includes a separate manage_inventory key", () => expect(PERMISSIONS.some(([key]) => key === "manage_inventory")).toBe(true));
+  const inv = ["admin", "supervisor", "parts", "office", "technician"].map((group_key) => ({ group_key, permission: "manage_inventory", allowed: group_key === "admin" || group_key === "parts" }));
+  it.each([["owner", true], ["admin", true], ["parts", true], ["supervisor", false], ["office", false], ["technician", false]] as const)("manage_inventory default for %s", (group, want) => expect(resolvePermission(group, "manage_inventory", inv, [])).toBe(want));
+  it("parts preset cannot change prices, see profit or wages", () => {
+    const parts = ["edit_price_book", "view_profit", "view_wages"].map((permission) => ({ group_key: "parts", permission, allowed: false }));
+    for (const p of ["edit_price_book", "view_profit", "view_wages"]) expect(resolvePermission("parts", p, parts, [])).toBe(false);
+  });
+  it("office role with parts preset resolves to Parts and opens the office app", () => {
+    expect(groupFromRoles([{ role: "office", preset: "parts" }])).toBe("parts");
+    expect(groupFromRoles([{ role: "office", preset: "supervisor" }])).toBe("supervisor");
+    expect(loginDestination("parts")).toBe("/dispatch");
   });
 });

@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { requireWritten } from "@/lib/writeSafety";
 import type { Database } from "@/integrations/supabase/types";
 
-type Item = Database["public"]["Tables"]["price_book_items"]["Row"];
+type Item = Database["public"]["Functions"]["parts_catalog"]["Returns"][number];
 type Line = WoDetail["work_order_line_items"][number];
 
 export function useWoLevel(wo: WoDetail) {
@@ -50,7 +50,7 @@ export function TimeMaterial({ wo, readOnly, large }: { wo: WoDetail; readOnly?:
   const items = useQuery({
     queryKey: ["line-items-pb", itemIds],
     enabled: itemIds.length > 0,
-    queryFn: async () => (await supabase.from("price_book_items").select("id,part_number,unit").in("id", itemIds)).data ?? [],
+    queryFn: async () => (await supabase.rpc("parts_catalog").select("id,part_number,unit").in("id", itemIds)).data ?? [],
   });
   const byId = new Map((items.data ?? []).map((i) => [i.id, i]));
   const totals = lineTotals(lines, Number(settings?.tax_rate ?? 0));
@@ -179,19 +179,19 @@ function LineForm({ wo, mode, line, onClose, large }: { wo: WoDetail; mode: "add
   });
   useEffect(() => {
     if (!line?.price_book_item_id) return;
-    supabase.from("price_book_items").select("part_number,unit").eq("id", line.price_book_item_id).maybeSingle().then(({ data }) => data && setV((s) => ({ ...s, code: data.part_number ?? "", unit: data.unit })));
+    supabase.rpc("parts_catalog").select("part_number,unit").eq("id", line.price_book_item_id).maybeSingle().then(({ data }) => data && setV((s) => ({ ...s, code: data.part_number ?? "", unit: data.unit })));
   }, [line?.price_book_item_id]);
 
   async function applyItem(it: Item) {
     const lp = await levelPricesFor([it.id]);
     const isMat = it.category === "material" || it.category === "motor";
-    setV((s) => ({ ...s, price_book_item_id: it.id, code: it.part_number ?? "", description: it.name, line_type: categoryToLineType(it.category), unit_cost: Number(it.cost), unit_price: priceAtLevel(it, levelId, lp), unit: it.unit, tax1: isMat ? it.taxable : s.tax1 }));
+    setV((s) => ({ ...s, price_book_item_id: it.id, code: it.part_number ?? "", description: it.name, line_type: categoryToLineType(it.category), unit_cost: Number(it.cost ?? 0), unit_price: priceAtLevel(it, levelId, lp), unit: it.unit, tax1: isMat ? it.taxable : s.tax1 }));
   }
   async function lookupCode(raw?: string) {
     const c = (raw ?? v.code).trim();
     if (!c) return;
     if (raw !== undefined) setV((s) => ({ ...s, code: c }));
-    const { data } = await supabase.from("price_book_items").select("*").ilike("part_number", c).limit(1).maybeSingle();
+    const { data } = await supabase.rpc("parts_catalog").select("*").ilike("part_number", c).limit(1).maybeSingle();
     if (data) { await applyItem(data); toast.success(`Found ${data.part_number}`); } else toast.error(`No item with code ${c}`);
   }
   lookupCodeRef.current = lookupCode;
@@ -316,7 +316,7 @@ export function PartsPicker({ open, onOpenChange, onPick, levelId }: { open: boo
                   <tr key={it.id} className="border-t hover:bg-muted/50">
                     <td className="px-2 py-1.5 font-mono text-xs">{it.part_number}</td>
                     <td className="px-2 py-1.5">{it.name}</td>
-                    <td className="tabular hidden px-2 py-1.5 text-right text-muted-foreground sm:table-cell">{fmtMoney(it.cost)}</td>
+                    <td className="tabular hidden px-2 py-1.5 text-right text-muted-foreground sm:table-cell">{it.cost == null ? "—" : fmtMoney(it.cost)}</td>
                     <td className="tabular px-2 py-1.5 text-right font-medium">{fmtMoney(priceAtLevel(it, levelId, extra.data?.lp ?? []))}</td>
                     <td className="hidden px-2 py-1.5 text-xs sm:table-cell">{it.unit}</td>
                     <td className={cn("tabular px-2 py-1.5 text-right", oh < 0 && "text-destructive")}>{it.category === "material" || it.category === "motor" ? oh : "—"}</td>
@@ -344,12 +344,12 @@ function TaskGroupInline({ wo, onDone, large }: { wo: WoDetail; onDone: () => vo
     mutationFn: async (gid: string) => {
       const g = groups!.find((x) => x.id === gid)!;
       const ids = g.job_group_line_items.map((l) => l.price_book_item_id).filter(Boolean) as string[];
-      const [lp, { data: its }] = await Promise.all([levelPricesFor(ids), ids.length ? supabase.from("price_book_items").select("*").in("id", ids) : Promise.resolve({ data: [] as Item[] })]);
+      const [lp, { data: its }] = await Promise.all([levelPricesFor(ids), ids.length ? supabase.rpc("parts_catalog").select("*").in("id", ids) : Promise.resolve({ data: [] as Item[] })]);
       const m = new Map((its ?? []).map((i) => [i.id, i]));
       if (g.job_group_line_items.length) {
         const { error } = await supabase.from("work_order_line_items").insert(g.job_group_line_items.map((l) => {
           const it = l.price_book_item_id ? m.get(l.price_book_item_id) : undefined;
-          return { work_order_id: wo.id, price_book_item_id: l.price_book_item_id, description: l.description, line_type: l.line_type, qty: l.qty, unit_price: it ? priceAtLevel(it, levelId, lp) : l.unit_price, unit_cost: it ? Number(it.cost) : 0, taxable: it?.taxable ?? l.line_type === "material", tax1: it?.taxable ?? false, added_by: me?.userId ?? null };
+          return { work_order_id: wo.id, price_book_item_id: l.price_book_item_id, description: l.description, line_type: l.line_type, qty: l.qty, unit_price: it ? priceAtLevel(it, levelId, lp) : l.unit_price, unit_cost: it ? Number(it.cost ?? 0) : 0, taxable: it?.taxable ?? l.line_type === "material", tax1: it?.taxable ?? false, added_by: me?.userId ?? null };
         }));
         if (error) throw error;
       }

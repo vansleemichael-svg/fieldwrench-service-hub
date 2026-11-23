@@ -61,7 +61,8 @@ export function usePriceBookSearch(term: string, category: PbCategory | "all", l
     queryKey: ["pb-search", term, category, limit],
     placeholderData: (p) => p,
     queryFn: async () => {
-      let q = supabase.from("price_book_items").select("*").eq("active", true).order("category").order("name").limit(limit);
+      // parts_catalog() hides cost unless the user may see profit; technicians cannot read the raw price book.
+      let q = supabase.rpc("parts_catalog").select("*").eq("active", true).order("category").order("name").limit(limit);
       if (category !== "all") q = q.eq("category", category);
       const t = term.trim();
       if (t) q = q.or(`name.ilike.%${t}%,part_number.ilike.%${t}%,description.ilike.%${t}%`);

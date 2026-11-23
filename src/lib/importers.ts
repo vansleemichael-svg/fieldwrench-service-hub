@@ -86,7 +86,7 @@ export const priceBookSpec: ImportSpec = {
     const errors: RowError[] = [];
     for (let i = 0; i < rows.length; i += 300) {
       const chunk = rows.slice(i, i + 300);
-      const { data, error } = await supabase.from("price_book_items").insert(chunk.map(({ value: { _levels: _l, _loc: _c, _locQty: _q, ...v } }) => v) as never).select("id");
+      const { data, error } = await supabase.from("price_book_items").insert(chunk.map(({ value: { _levels: _l, _loc: _c, _locQty: _q, on_hand: _oh, ...v } }) => v) as never).select("id");
       if (error || !data) { chunk.forEach((c) => errors.push({ row: c.row, message: error?.message ?? "Insert failed" })); continue; }
       const lp: { item_id: string; level_id: string; price: number }[] = [];
       const st: { item_id: string; location_id: string; qty: number }[] = [];
@@ -99,7 +99,11 @@ export const priceBookSpec: ImportSpec = {
         if (loc && q) st.push({ item_id: id, location_id: loc.id, qty: q });
       });
       if (lp.length) await supabase.from("price_level_prices").insert(lp);
-      if (st.length) await supabase.from("inventory_stock").insert(st);
+      // Opening quantities go through the audited bulk count; on-hand totals are kept by the database.
+      if (st.length) {
+        const { error: stErr } = await supabase.rpc("inventory_count", { _rows: st, _note: "Wintac import" });
+        if (stErr) chunk.forEach((c) => errors.push({ row: c.row, message: `Item saved, stock not set: ${stErr.message}` }));
+      }
     }
     return errors;
   },

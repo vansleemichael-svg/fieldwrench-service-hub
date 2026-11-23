@@ -1,7 +1,7 @@
 import { useQuery, queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-import { type Group, type Permission } from "@/lib/permissions";
+import { isOfficeGroup, type Group, type Permission } from "@/lib/permissions";
 import { loginDestination } from "./loginDestination";
 import { needsMfa } from "./mfa";
 
@@ -57,7 +57,7 @@ export async function fetchMe(): Promise<Me | null> {
     group,
     can,
     isAdmin: group === "owner" || group === "admin",
-    isStaff: group === "owner" || group === "admin" || group === "supervisor" || group === "office",
+    isStaff: group === "owner" || group === "admin" || isOfficeGroup(group),
     isTech: identity.roles.includes("technician"),
     employeeId: identity.employee_id,
     companyId: identity.company_id ?? null,

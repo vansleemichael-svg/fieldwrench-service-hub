@@ -127,11 +127,15 @@ function EditItem({ item, onClose }: { item: Partial<PbItem>; onClose: () => voi
   const { data: lk } = useLookups();
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [stock, setStock] = useState<Record<string, string>>({});
+  const [loadedStock, setLoadedStock] = useState<Record<string, string>>({});
+  const { data: me } = useMe();
+  const canStock = me?.can("manage_inventory") ?? false;
   useEffect(() => {
     if (!item.id) return;
     Promise.all([levelPricesFor([item.id]), supabase.from("inventory_stock").select("location_id,qty").eq("item_id", item.id)]).then(([p, st]) => {
       setPrices(Object.fromEntries(p.map((x) => [x.level_id, String(x.price)])));
-      setStock(Object.fromEntries((st.data ?? []).map((x) => [x.location_id, String(x.qty)])));
+      const loaded = Object.fromEntries((st.data ?? []).map((x) => [x.location_id, String(x.qty)]));
+      setStock(loaded); setLoadedStock(loaded);
     });
   }, [item.id]);
   const stocked = v.category === "material" || v.category === "motor";
@@ -145,11 +149,10 @@ function EditItem({ item, onClose }: { item: Partial<PbItem>; onClose: () => voi
       const lpRows = Object.entries(prices).filter(([, p]) => p !== "").map(([level_id, p]) => ({ item_id: id, level_id, price: Number(p) }));
       await supabase.from("price_level_prices").delete().eq("item_id", id);
       if (lpRows.length) { const { error } = await supabase.from("price_level_prices").insert(lpRows); if (error) throw error; }
-      if (stocked) {
-        const st = Object.entries(stock).filter(([, q]) => q !== "").map(([location_id, q]) => ({ item_id: id, location_id, qty: Number(q) }));
-        if (st.length) { const { error } = await supabase.from("inventory_stock").upsert(st); if (error) throw error; }
-        const total = st.reduce((a, x) => a + x.qty, 0);
-        await supabase.from("price_book_items").update({ on_hand: total }).eq("id", id);
+      if (stocked && canStock) {
+        // Stock changes go through the audited count function; on-hand totals are kept by the database.
+        const st = Object.entries(stock).filter(([l, q]) => q !== "" && q !== (loadedStock[l] ?? "")).map(([location_id, q]) => ({ item_id: id, location_id, qty: Number(q) }));
+        if (st.length) { const { error } = await supabase.rpc("inventory_count", { _rows: st, _note: "Price book edit" }); if (error) throw error; }
       }
     },
     onSuccess: () => {
@@ -189,9 +192,9 @@ function EditItem({ item, onClose }: { item: Partial<PbItem>; onClose: () => voi
           </div>
           {stocked && (
             <div className="col-span-2">
-              <Label className="text-xs text-muted-foreground">Quantity by inventory location (can be negative)</Label>
+              <Label className="text-xs text-muted-foreground">Quantity by inventory location (can be negative){canStock ? " — saved as a count" : " — view only"}</Label>
               <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {lk?.inventoryLocations.map((l) => <div key={l.id} className="space-y-1"><Label className="text-xs">{l.name}</Label><Input type="number" step="1" value={stock[l.id] ?? ""} placeholder="0" onChange={(e) => setStock({ ...stock, [l.id]: e.target.value })} /></div>)}
+                {lk?.inventoryLocations.map((l) => <div key={l.id} className="space-y-1"><Label className="text-xs">{l.name}</Label><Input type="number" step="1" value={stock[l.id] ?? ""} placeholder="0" disabled={!canStock} onChange={(e) => setStock({ ...stock, [l.id]: e.target.value })} /></div>)}
               </div>
             </div>
           )}

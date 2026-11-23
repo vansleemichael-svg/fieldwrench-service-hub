@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { canAssignGroup, type Group } from "@/lib/permissions";
 
-const GROUP = z.enum(["owner", "admin", "supervisor", "office", "technician"]);
+const GROUP = z.enum(["owner", "admin", "supervisor", "parts", "office", "technician"]);
 type Ctx = { supabase: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown }> }; userId: string };
 
 /** Caller must hold manage_users; Owner/Admin targets (new or current) are Owner-only. */
@@ -31,8 +31,8 @@ async function callerCompany(context: Ctx): Promise<string> {
 
 async function writeRole(uid: string, group: Group, actor: string, cid: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const role = group === "supervisor" ? "office" : group;
-  const preset = group === "supervisor" ? "supervisor" : null;
+  const role = group === "supervisor" || group === "parts" ? "office" : group;
+  const preset = group === "supervisor" || group === "parts" ? group : null;
   // Insert the new role first so the "at least one Owner" rule never sees an empty moment.
   const { error } = await supabaseAdmin.from("user_roles").upsert({ user_id: uid, role, preset, company_id: cid }, { onConflict: "user_id,role" });
   if (error) throw new Error(error.message);

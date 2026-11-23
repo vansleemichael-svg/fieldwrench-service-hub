@@ -1,7 +1,7 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
-import {
+import { Boxes,
   BookOpen,
   CalendarRange,
   BarChart3,
@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import type { Permission } from "@/lib/permissions";
 import { GROUP_LABEL } from "@/lib/permissions";
 /** Nav items that need a permission (any of). */
-const NEEDS: Record<string, Permission[]> = { "/analytics": ["view_analytics"], "/import": ["import_data"], "/settings": ["manage_settings", "manage_users", "manage_roles"] };
+const NEEDS: Record<string, Permission[]> = { "/analytics": ["view_analytics"], "/import": ["import_data"], "/inventory": ["manage_inventory"], "/settings": ["manage_settings", "manage_users", "manage_roles"] };
 const CommandPalette = lazy(() => import("./CommandPalette").then((m) => ({ default: m.CommandPalette })));
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, key: "d" },
@@ -37,6 +37,7 @@ const NAV = [
   { to: "/equipment", label: "Equipment", icon: Wrench, key: "e" },
   { to: "/analytics", label: "Analytics", icon: BarChart3, key: "a" },
   { to: "/price-book", label: "Price book", icon: BookOpen, key: "p" },
+  { to: "/inventory", label: "Inventory", icon: Boxes, key: "n" },
   { to: "/import", label: "Data import", icon: FileUp, key: "i" },
   { to: "/settings", label: "Settings", icon: Settings, key: "s" },
   { to: "/account", label: "My preferences", icon: UserCog, key: "m" },

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requirePermission } from "@/lib/auth";
 import { RolesPermissions } from "@/components/fw/RolesPermissions";
 import { AccountPasswords } from "@/components/fw/AccountPasswords";
-import { canAssignGroup, GROUP_LABEL, type Group as UGroup } from "@/lib/permissions";
+import { canAssignGroup, groupFromRoles, GROUP_LABEL, type Group as UGroup } from "@/lib/permissions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
@@ -127,9 +127,9 @@ function FinanceSection() {
   );
 }
 
-const GROUPS: { role: UGroup; label: string }[] = (["owner", "admin", "supervisor", "office", "technician"] as UGroup[]).map((g) => ({ role: g, label: GROUP_LABEL[g] }));
+const GROUPS: { role: UGroup; label: string }[] = (["owner", "admin", "supervisor", "parts", "office", "technician"] as UGroup[]).map((g) => ({ role: g, label: GROUP_LABEL[g] }));
 type RoleRow = { role: string; preset: string | null };
-const groupOf = (rr: RoleRow[]): UGroup | "" => rr.some((r) => r.role === "owner") ? "owner" : rr.some((r) => r.role === "admin") ? "admin" : rr.some((r) => r.role === "office") ? (rr.some((r) => r.preset === "supervisor") ? "supervisor" : "office") : rr.some((r) => r.role === "technician") ? "technician" : "";
+const groupOf = (rr: RoleRow[]): UGroup | "" => groupFromRoles(rr) ?? "";
 
 function UsersTab() {
   const qc = useQueryClient();

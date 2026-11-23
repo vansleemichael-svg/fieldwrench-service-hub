@@ -122,7 +122,13 @@ export function SiteHistory({ locationId, customerId, linkTo, excludeId }: { loc
 }
 
 function RowDetail({ kind, woId, checklist }: { kind: "items" | "check"; woId: string; checklist: unknown }) {
-  const q = useQuery({ queryKey: ["hist-items", woId], enabled: kind === "items", queryFn: async () => (await supabase.from("work_order_line_items").select("*, price_book_items(part_number,unit)").eq("work_order_id", woId).order("created_at")).data ?? [] });
+  const q = useQuery({ queryKey: ["hist-items", woId], enabled: kind === "items", queryFn: async () => {
+    const lines = (await supabase.from("work_order_line_items").select("*").eq("work_order_id", woId).order("created_at")).data ?? [];
+    const ids = [...new Set(lines.map((l) => l.price_book_item_id).filter(Boolean))] as string[];
+    const items = ids.length ? (await supabase.rpc("parts_catalog").select("id,part_number,unit").in("id", ids)).data ?? [] : [];
+    const byId = new Map(items.map((i) => [i.id, i]));
+    return lines.map((l) => ({ ...l, price_book_items: l.price_book_item_id ? byId.get(l.price_book_item_id) ?? null : null }));
+  } });
   if (kind === "check") {
     const check = (checklist as { label: string; done: boolean }[] | null) ?? [];
     return !check.length ? <p className="text-sm text-muted-foreground">No checklist on this job.</p> : (

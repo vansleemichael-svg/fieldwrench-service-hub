@@ -619,23 +619,97 @@ export type Database = {
           },
         ]
       }
+      inventory_movements: {
+        Row: {
+          actor: string | null
+          change: number
+          company_id: string
+          created_at: string
+          id: string
+          is_demo: boolean
+          item_id: string
+          location_id: string
+          note: string | null
+          reason: string
+          work_order_id: string | null
+        }
+        Insert: {
+          actor?: string | null
+          change: number
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          item_id: string
+          location_id: string
+          note?: string | null
+          reason: string
+          work_order_id?: string | null
+        }
+        Update: {
+          actor?: string | null
+          change?: number
+          company_id?: string
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          item_id?: string
+          location_id?: string
+          note?: string | null
+          reason?: string
+          work_order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_movements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "price_book_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_movements_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_stock: {
         Row: {
           company_id: string
           item_id: string
           location_id: string
+          min_qty: number | null
           qty: number
         }
         Insert: {
           company_id?: string
           item_id: string
           location_id: string
+          min_qty?: number | null
           qty?: number
         }
         Update: {
           company_id?: string
           item_id?: string
           location_id?: string
+          min_qty?: number | null
           qty?: number
         }
         Relationships: [
@@ -2632,6 +2706,47 @@ export type Database = {
         }
         Returns: boolean
       }
+      inv_apply: {
+        Args: {
+          _change: number
+          _company: string
+          _item: string
+          _location: string
+          _note: string
+          _reason: string
+          _wo: string
+        }
+        Returns: number
+      }
+      inv_check_refs: {
+        Args: { _cid: string; _item: string; _location: string }
+        Returns: undefined
+      }
+      inv_require_manager: { Args: never; Returns: string }
+      inventory_adjust: {
+        Args: {
+          _change: number
+          _item: string
+          _location: string
+          _note: string
+        }
+        Returns: number
+      }
+      inventory_count: { Args: { _note: string; _rows: Json }; Returns: number }
+      inventory_set_min: {
+        Args: { _item: string; _location: string; _min: number }
+        Returns: undefined
+      }
+      inventory_transfer: {
+        Args: {
+          _from: string
+          _item: string
+          _note: string
+          _qty: number
+          _to: string
+        }
+        Returns: undefined
+      }
       is_platform_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       job_notification_recipients: { Args: { _wo: string }; Returns: string[] }
@@ -2641,6 +2756,23 @@ export type Database = {
       }
       login_context: { Args: never; Returns: Json }
       mfa_ok: { Args: never; Returns: boolean }
+      parts_catalog: {
+        Args: never
+        Returns: {
+          active: boolean
+          category: Database["public"]["Enums"]["pb_category"]
+          cost: number
+          description: string
+          id: string
+          is_demo: boolean
+          name: string
+          on_hand: number
+          part_number: string
+          price: number
+          taxable: boolean
+          unit: string
+        }[]
+      }
       platform_activity: {
         Args: { _limit?: number }
         Returns: {

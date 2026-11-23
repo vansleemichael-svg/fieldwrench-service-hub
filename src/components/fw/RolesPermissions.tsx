@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Section, Loading } from "@/components/fw/common";
 import { useMe } from "@/lib/auth";
-import { EDITABLE_GROUPS, GROUP_LABEL, PERMISSIONS, type Group } from "@/lib/permissions";
+import { EDITABLE_GROUPS, GROUP_LABEL, groupFromRoles, PERMISSIONS, type Group } from "@/lib/permissions";
 import { fmtDateTime } from "@/lib/format";
 
 /** Settings > Roles & permissions: group preset matrix, per-user overrides, recent audit log. */
@@ -84,7 +84,7 @@ function UserOverrides({ canEdit, isOwner }: { canEdit: boolean; isOwner: boolea
       const [{ data: p }, { data: r }] = await Promise.all([supabase.from("profiles").select("id,full_name,email,username").order("full_name"), supabase.from("user_roles").select("user_id,role,preset")]);
       return (p ?? []).map((x) => {
         const rr = (r ?? []).filter((y) => y.user_id === x.id);
-        const g: Group | null = rr.some((y) => y.role === "owner") ? "owner" : rr.some((y) => y.role === "admin") ? "admin" : rr.some((y) => y.role === "office") ? (rr.some((y) => y.preset === "supervisor") ? "supervisor" : "office") : rr.some((y) => y.role === "technician") ? "technician" : null;
+        const g: Group | null = groupFromRoles(rr);
         return { ...x, group: g };
       });
     },

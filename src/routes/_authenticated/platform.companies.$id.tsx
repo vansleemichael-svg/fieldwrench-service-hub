@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/platform/companies/$id")({
 type UserRow = { user_id: string; full_name: string | null; email: string | null; role: string | null; preset: string | null; invited_at: string | null; last_sign_in_at: string | null; pending: boolean };
 const roleLabel = (r: string | null, preset: string | null) => {
   if (!r) return "No role";
-  const g = (r === "office" && preset === "supervisor" ? "supervisor" : r) as Group;
+  const g = (r === "office" && (preset === "supervisor" || preset === "parts") ? preset : r) as Group;
   return GROUP_LABEL[g] ?? r;
 };
 
