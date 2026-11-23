@@ -43,3 +43,15 @@
 - "view" audit entries are app-triggered (Postgres can't log SELECTs); the RPC records them but a direct API read wouldn't.
 - Seeding into an existing company creates fictional rows there; kept as a manual button and marked TEST/is_demo so `clear_demo_data()` can remove them (function extended to include workers).
 - Suggest splitting: Step 1 database + security tests; Step 2 directory/profile/drawer; Step 3 tech profile, role preview, seed.
+
+## Approved changes (supersede anything above)
+1. Pay access = `has_permission(auth.uid(),'view_compensation') AND acting_company(auth.uid()) IS NULL` — webmaster act-as never sees pay. Test: platform admin inside a company gets 0 rows.
+2. No direct SELECT grant on `worker_compensation`. Pay is read only via SECURITY DEFINER `get_worker_compensation(_worker)`, which checks rule 1 and writes the "view" audit entry in the same call (replaces `log_compensation_view`).
+3. `workers.employee_id` → employees ON DELETE SET NULL; unique (company_id, employee_id) and (company_id, user_id). `clear_demo_data()` deletes demo compensation and demo workers before demo employees; test proves non-demo workers are untouched.
+4. `workers` is the HR source of truth: trigger copies full_name/phone/email to the linked employee (one direction). "Not linked to dispatch" badge on W-2 techs and apprentices without employee_id.
+5. No separate worker_skills table, ever; skills stay on `employees.skills`.
+6. Termination date required when status = inactive; supervisor trigger rejects cycles.
+7. Indexes: workers(company_id, status), workers(supervisor_id), worker_compensation(worker_id, effective_date).
+
+## Scope of this build
+Step 1 only: migrations + permission seeding + FW_SECURITY_TEST suite. Security test results reported before Step 2.
