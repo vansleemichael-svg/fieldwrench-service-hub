@@ -1,57 +1,79 @@
-# Parts & Inventory — Phase 1 plan
+# Parts & Inventory — Phase 1 plan (revised)
 
-## What already exists (keep it)
-- Price book items carry an on-hand total; stocked categories are material and motor.
-- Inventory locations (warehouses and trucks tied to a technician) are managed under Settings.
-- Per-location quantities can be typed into the price book item editor.
-- Adding a part to a job automatically takes it off the technician's truck (else the first warehouse); removing it puts it back. Stock may go negative.
-- Job parts picker shows the stock at the technician's current location.
-- Permission "Edit price book & inventory" controls editing.
+## What already exists (kept)
+- Price book items with an on-hand total; stocked categories are material and motor.
+- Inventory locations (warehouses, trucks tied to a technician) under Settings.
+- Job parts come off the tech's truck (else a warehouse) through the existing job-parts stock trigger; stock may go negative.
+- Job parts picker shows stock at the tech's location.
 
-## Gaps this phase closes
-1. No stock history: quantities change silently, with no record of who, when or why.
-2. No transfers: moving parts from the warehouse to a truck means hand-editing two numbers.
-3. No way for a technician to see their own truck stock.
-4. No low-stock warning or reorder list.
-5. The item editor writes per-location stock and the total in two separate writes from the browser, so they can drift.
+## Steps (tests + build after each; no publishing)
 
-## Steps (each checked with tests + build before the next)
+### Step 1 — Migration 0049: ledger, locked-down writes, fixed trigger
+**Access lockdown**
+- Revoke all from anon on inventory_stock, inventory_locations, price_book_items, inventory_movements.
+- Authenticated: SELECT only on inventory_stock and inventory_movements. No direct writes to stock or on_hand by anyone in the app.
+- Every stock change goes through functions: price book editor, Settings, and the Wintac importer (new bulk count function).
 
-### Step 1 — Stock ledger and safe adjustments (database)
-- New company-scoped table for stock movements: item, location, change amount, reason (adjustment, transfer in/out, job use, job return, count), optional work order, who, when. Read-only to the app; rows only written by database functions and the existing job-parts trigger.
-- Extend the existing job-parts stock trigger to also write a movement row (same stock math, no behavior change).
-- New functions, each requiring the current company and the inventory permission:
-  - adjust stock (set or change one location, required reason),
-  - transfer between two locations of the same company (atomic, quantity > 0, different locations),
-  - physical count (set counted quantity, records the difference).
-- The per-item total becomes recalculated from location stock inside these functions, never written by the browser.
-- Add a minimum-stock (reorder point) value per item per location, optional.
-- Restrictive company-scope and two-step-verification policies, grants, audit trigger — same pattern as Shop Stop.
-- Isolated security tests (FW_SECURITY_TEST=1, fw_security_test only): cross-company denial, technician write denial, transfer atomicity, ledger matches stock, no negative transfer amounts, job-use rows still created.
+**New table: inventory movements (ledger)**
+- company_id (default current company), item, location, signed change, reason (opening, adjustment, transfer_in, transfer_out, job_use, job_return, count), optional work order, actor, created_at, is_demo.
+- Grants as above, RLS, restrictive company-scope and two-step-verification policies.
 
-### Step 2 — Office Inventory page
-- New office page "Inventory" (needs the inventory permission): compact table of stocked items × locations with totals, negative stock in red, below-minimum flagged.
-- Filters: location, category, below minimum only. Search by name/part number.
-- Inline row actions (desktop) and full-screen panel (phone): Adjust, Transfer, Count, History.
-- Price book editor switches to the new adjust function instead of direct writes.
-- Reorder list: items below minimum per location, printable/CSV export.
+**Integrity**
+- on_hand kept in sync by an AFTER trigger on inventory_stock (on_hand = sum of that item's location quantities).
+- Trigger enforcing stock company = location company = item company.
+- Unique (company_id, lower(part_number)) where part number is set; unique (company_id, lower(name)) on inventory locations.
+- Optional minimum-stock value per item per location (reorder point).
+- Audit trigger (audit_row) on inventory_stock and inventory_locations.
 
-### Step 3 — Technician truck stock (read-only)
-- "My truck" section in the tech app: collapsible list of what is on their truck, search, low items marked. No editing, no modals, phone-first at 360px.
-- Technicians can read only their own truck's stock rows (plus what the job parts picker already reads).
+**Fix the job-parts stock trigger**
+- Warehouse fallback filters company_id = current_company_id(); truck lookup stays the tech's own truck.
+- Reject an inventory location or price book item from another company.
+- Also fires on UPDATE of price_book_item_id, inventory_location_id, line_type: reverse the old effect, apply the new one.
+- Writes job_use / job_return ledger rows in the same transaction. Stock math otherwise unchanged.
 
-### Step 4 — Verify and report
-- Run all tests and build; browser checks at 390px and desktop with TEST records only.
+**Functions** (security definer, search_path public, revoked from PUBLIC/anon, granted to authenticated, require current company + manage_inventory, ledger rows in the same transaction)
+- Adjust stock (required reason).
+- Transfer between two same-company locations: quantity > 0, different locations, both stock rows locked FOR UPDATE ordered by location_id to avoid deadlocks.
+- Physical count (records the difference).
+- Bulk count for the importer.
+
+**Opening balance**
+- One "opening" ledger row per existing stock row equal to its current signed quantity. Demo company rows are tagged is_demo so clear_demo_data() removes them. No demo quantities or items change.
+
+**Permission**
+- New manage_inventory (separate from edit_price_book), seeded into NULL-company templates and every existing company; added to src/lib/permissions.ts and its test.
+- New "Parts" group preset (office group, parts-focused permissions) seeded as a template.
+
+### Step 2 — Migration 0050: technician reads without cost
+- Techs read stock only for their own truck and warehouses.
+- The job picker and My truck read through a function/view that leaves out cost unless the user has view_profit. Techs never get price book cost columns through this path.
+
+### Step 3 — Office Inventory page
+- Compact item × location table with totals; negative stock red; below-minimum flagged.
+- Filters: location, category, below minimum; search by name/part number.
+- Adjust, Transfer, Count, History (inline on desktop, full-screen panel on phone).
+- Price book editor and importer switch to the new functions.
+- Reorder list with CSV export.
+
+### Step 4 — Technician "My truck"
+- Collapsible read-only list in the tech app, search, low items marked. No modals, phone-first from 360px.
+
+### Step 5 — Verify
+- All tests and build.
+- Isolated security tests (FW_SECURITY_TEST=1, fw_security_test only):
+  - ledger sum = stock, and on_hand = sum(stock), for every item;
+  - cross-company warehouse fallback denied; foreign location id rejected; foreign item id rejected;
+  - job line UPDATE of item/location/type reverses and reapplies correctly;
+  - technician cannot read cost; technician cannot write stock;
+  - concurrent opposing transfers complete without deadlock;
+  - anon has no access.
+- Browser checks at 390px and desktop with a TEST warehouse, TEST truck and TEST items only. Demo items untouched.
 
 ## Not in this phase
-Purchase orders, vendors, receiving, serialized parts, barcode scanning, estimates, push notifications. No publishing.
+Purchase orders, vendors, receiving, serialized parts, barcodes, estimates, push notifications.
 
 ## Risks / flags
-- Changing the existing job-parts trigger touches billing-adjacent code: stock math stays identical, guarded by tests; financial guards (0042–0045) untouched.
-- Existing stock has no history; the ledger starts with one "opening balance" row per location computed at migration time (the only data written, additive, no demo values changed).
-- Demo company stock and demo items are not modified.
-
-## Technical details
-- Migrations: 0048 inventory ledger + min-stock column + functions + trigger update; 0049 technician own-truck read policy if needed separately.
-- Tables touched: new inventory_movements; inventory_stock (add min_qty); price_book_items.on_hand recalculated by functions only.
-- Files: src/lib/inventory.ts (+ tests), src/routes/_authenticated/_office/inventory.tsx, price-book.tsx, OfficeShell nav, tech truck section under src/routes/_authenticated/tech, permissions unchanged (reuses edit_price_book).
+- The job-parts trigger is billing-adjacent; financial guards from 0042–0045 are not touched, and stock math is covered by tests.
+- Revoking direct writes breaks the current price book stock editor and the importer until Step 3 switches them over. Step 1 and the editor/importer switch should ship together, or the editor is briefly read-only for stock.
+- Unique part numbers/location names: if existing rows already collide, the migration would fail. I'll check for duplicates first and report them instead of changing data.
+- The "Parts" preset needs a defined permission set. Proposed: manage_inventory, edit_price_book, view jobs; no profit or wages.
