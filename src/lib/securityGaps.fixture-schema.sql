@@ -37,6 +37,8 @@ CREATE TABLE public.work_order_line_items(id uuid PRIMARY KEY DEFAULT gen_random
 CREATE TABLE public.price_book_items(id uuid PRIMARY KEY, company_id uuid, on_hand numeric);
 CREATE TABLE public.inventory_locations(id uuid PRIMARY KEY, company_id uuid, kind text, employee_id uuid, created_at timestamptz DEFAULT now());
 CREATE TABLE public.inventory_stock(company_id uuid, item_id uuid, location_id uuid, qty numeric, PRIMARY KEY(item_id,location_id));
+CREATE TABLE public.app_settings(company_id uuid PRIMARY KEY, time_zone text NOT NULL);
+CREATE TABLE public.status_codes(id uuid PRIMARY KEY, company_id uuid NOT NULL, name text);
 GRANT USAGE ON SCHEMA public, auth TO authenticated, anon, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;

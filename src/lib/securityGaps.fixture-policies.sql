@@ -74,3 +74,9 @@ CREATE POLICY "require 2fa when enrolled" ON public.work_orders AS RESTRICTIVE F
 CREATE POLICY "staff wo" ON public.work_orders AS PERMISSIVE FOR ALL TO authenticated USING (is_staff(auth.uid())) WITH CHECK (is_staff(auth.uid()));
 CREATE POLICY "tech read wo" ON public.work_orders AS PERMISSIVE FOR SELECT TO authenticated USING (tech_can_see_wo(id));
 CREATE POLICY "tech update wo" ON public.work_orders AS PERMISSIVE FOR UPDATE TO authenticated USING (tech_can_see_wo(id)) WITH CHECK (tech_can_see_wo(id));
+CREATE POLICY "company scope" ON public.app_settings AS RESTRICTIVE FOR ALL TO authenticated USING ((company_id = ( SELECT current_company_id() AS current_company_id))) WITH CHECK ((company_id = ( SELECT current_company_id() AS current_company_id)));
+CREATE POLICY "read settings" ON public.app_settings AS PERMISSIVE FOR SELECT TO authenticated USING (has_any_role(auth.uid()));
+CREATE POLICY "require 2fa when enrolled" ON public.app_settings AS RESTRICTIVE FOR ALL TO authenticated USING (mfa_ok()) WITH CHECK (mfa_ok());
+CREATE POLICY "company scope" ON public.status_codes AS RESTRICTIVE FOR ALL TO authenticated USING ((company_id = ( SELECT current_company_id() AS current_company_id))) WITH CHECK ((company_id = ( SELECT current_company_id() AS current_company_id)));
+CREATE POLICY "read status_codes" ON public.status_codes AS PERMISSIVE FOR SELECT TO authenticated USING (has_any_role(auth.uid()));
+CREATE POLICY "require 2fa when enrolled" ON public.status_codes AS RESTRICTIVE FOR ALL TO authenticated USING (mfa_ok()) WITH CHECK (mfa_ok());

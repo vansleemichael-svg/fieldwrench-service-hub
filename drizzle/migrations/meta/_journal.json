@@ -337,6 +337,13 @@
       "when": 1795291430558,
       "tag": "0047_shop_stop_creator_history",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795376555580,
+      "tag": "0048_act_as_reads_and_shop_stop_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -20,7 +20,7 @@ function denied(query: string, match: RegExp, n = 10, aal = "aal2", role = "auth
     expect(reset.status, reset.stderr).toBe(0);
     for (const part of ["schema", "functions", "policies", "data"]) ok("SET check_function_bodies=off;\n" + readFileSync(join("src/lib", `securityGaps.fixture-${part}.sql`), "utf8"));
     ok(readFileSync("src/lib/shopStops.fixture-extra.sql", "utf8"));
-    for (const name of readdirSync("drizzle/migrations").filter((f) => /^004[4-7]_.*\.sql$/.test(f)).sort()) ok(readFileSync(join("drizzle/migrations", name), "utf8"));
+    for (const name of readdirSync("drizzle/migrations").filter((f) => /^004[4-8]_.*\.sql$/.test(f)).sort()) ok(readFileSync(join("drizzle/migrations", name), "utf8"));
   });
   it.each([12, 13, 14, 15])("allows management by staff %s", (n) => expect(allowed(save(), n)).toContain("-"));
   it("denies technician management", () => denied(save(), /management is not permitted/));
@@ -44,10 +44,14 @@ function denied(query: string, match: RegExp, n = 10, aal = "aal2", role = "auth
   it("cross-company stop acknowledgement is denied", () => denied(`${session(12)} ${save()}; RESET ROLE; SELECT set_config('fw.stop',(SELECT id::text FROM shop_stops),true); ${session(20)} SELECT acknowledge_shop_stop(current_setting('fw.stop')::uuid)`, /Own Shop Stop not found/, 20));
   it("cross-company clear is denied", () => denied(`SELECT delete_shop_stop(${id(200)},'2026-11-21')`, /Technician must belong/, 12));
   it("profile company alone cannot authorize a nonmember actor", () => denied(`RESET ROLE; DELETE FROM user_roles WHERE user_id=${id(13)}; INSERT INTO user_permission_overrides VALUES(${id(13)},${id(1)},'manage_shop_stops',true); ${session(13)} ${save()}`, /Actor must belong/, 13));
-  it("denies direct INSERT UPDATE DELETE", () => {
+  it("denies direct INSERT UPDATE DELETE TRUNCATE and keeps SELECT only", () => {
     denied(`INSERT INTO shop_stops(company_id,employee_id,stop_date,scheduled_start,duration_min,type,created_by) VALUES(${id(1)},${id(100)},'2026-11-21','2026-11-21 08:00-05',30,'TEST',${id(10)})`, /permission denied/);
     denied("UPDATE shop_stops SET notes='wipe'", /permission denied/);
     denied("DELETE FROM shop_stops", /permission denied/);
+    denied("TRUNCATE shop_stops", /permission denied/);
+    denied("TRUNCATE shop_stops", /permission denied/, 10, "aal1", "anon");
+    const priv = ok("SELECT has_table_privilege('authenticated','public.shop_stops','SELECT')||','||has_table_privilege('authenticated','public.shop_stops','INSERT')||','||has_table_privilege('authenticated','public.shop_stops','UPDATE')||','||has_table_privilege('authenticated','public.shop_stops','DELETE')||','||has_table_privilege('authenticated','public.shop_stops','TRUNCATE')||','||has_table_privilege('anon','public.shop_stops','SELECT')||','||has_table_privilege('anon','public.shop_stops','TRUNCATE')");
+    expect(priv).toBe("true,false,false,false,false,false,false");
   });
   it("keeps MFA restrictive on reads", () => expect(allowed(`${save()}; RESET ROLE; INSERT INTO auth.mfa_factors VALUES(${id(10)},'verified'); ${session(10, "aal1")} SELECT count(*) FROM shop_stops`)).toMatch(/\n0$/));
   it("acknowledgement and unchanged save are idempotent; material edit resets", () => {

@@ -43,6 +43,13 @@ INSERT INTO price_book_items(id,company_id,on_hand) VALUES
 INSERT INTO inventory_stock(company_id,item_id,location_id,qty) VALUES
  ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000600','00000000-0000-0000-0000-000000000500',10);
 
+
+INSERT INTO app_settings(company_id, time_zone) VALUES
+ ('00000000-0000-0000-0000-000000000001','America/New_York'),
+ ('00000000-0000-0000-0000-000000000002','America/Chicago');
+INSERT INTO status_codes(id, company_id, name) VALUES
+ ('00000000-0000-0000-0000-000000000800','00000000-0000-0000-0000-000000000001','TEST Open A'),
+ ('00000000-0000-0000-0000-000000000801','00000000-0000-0000-0000-000000000002','TEST Open B');
 -- Real pre-0044 trigger coverage; new migrations replace only their stated triggers.
 CREATE TRIGGER guard_clock_out BEFORE UPDATE ON time_clock_entries FOR EACH ROW EXECUTE FUNCTION guard_clock_out();
 CREATE TRIGGER audit_changes AFTER UPDATE OR DELETE ON time_clock_entries FOR EACH ROW EXECUTE FUNCTION audit_row();

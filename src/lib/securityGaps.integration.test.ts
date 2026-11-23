@@ -174,4 +174,45 @@ dbDescribe("final security gaps — real PostgreSQL policies and triggers", () =
     expect(error).toBe("");
     ok(`UPDATE work_orders SET status='scheduled' WHERE id=${qid(300)}`);
   });
+
+  it("platform admin with an active session can read that company's settings only", () => {
+    const claims = (n: number) => JSON.stringify({ sub: uid(n), aal: "aal2" });
+    const r = ok(`BEGIN; RESET ROLE; INSERT INTO platform_sessions(user_id,company_id,expires_at) VALUES(${qid(99)},${qid(1)},now()+interval '60 minutes');
+      SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','${claims(99)}',true);
+      SELECT count(*) FROM app_settings; SELECT time_zone FROM app_settings; SELECT count(*) FROM app_settings WHERE company_id=${qid(2)};
+      SELECT count(*) FROM status_codes; SELECT name FROM status_codes; SELECT count(*) FROM status_codes WHERE company_id=${qid(2)};
+      ROLLBACK;`);
+    expect(r).toMatch(/\n1\nAmerica\/New_York\n0\n1\nTEST Open A\n0$/);
+    const other = ok(`BEGIN; RESET ROLE; INSERT INTO platform_sessions(user_id,company_id,expires_at) VALUES(${qid(99)},${qid(2)},now()+interval '60 minutes');
+      SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','${claims(99)}',true);
+      SELECT time_zone FROM app_settings; SELECT name FROM status_codes; SELECT count(*) FROM app_settings WHERE company_id=${qid(1)};
+      ROLLBACK;`);
+    expect(other).toMatch(/\nAmerica\/Chicago\nTEST Open B\n0$/);
+  });
+  it("expired or ended act-as session cannot read settings", () => {
+    const claims = JSON.stringify({ sub: uid(99), aal: "aal2" });
+    const expired = ok(`BEGIN; RESET ROLE; INSERT INTO platform_sessions(user_id,company_id,expires_at) VALUES(${qid(99)},${qid(1)},now()-interval '1 minute');
+      SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','${claims}',true);
+      SELECT count(*) FROM app_settings; SELECT count(*) FROM status_codes; ROLLBACK;`);
+    expect(expired).toMatch(/\n0\n0$/);
+    const ended = ok(`BEGIN; RESET ROLE; INSERT INTO platform_sessions(user_id,company_id,expires_at,ended_at) VALUES(${qid(99)},${qid(1)},now()+interval '60 minutes',now());
+      SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','${claims}',true);
+      SELECT count(*) FROM app_settings; SELECT count(*) FROM status_codes; ROLLBACK;`);
+    expect(ended).toMatch(/\n0\n0$/);
+  });
+  it("a non-admin cannot act-as through a forged platform session", () => {
+    const office = JSON.stringify({ sub: uid(13), aal: "aal2" });
+    const member = ok(`BEGIN; RESET ROLE; INSERT INTO platform_sessions(user_id,company_id,expires_at) VALUES(${qid(13)},${qid(2)},now()+interval '60 minutes');
+      SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','${office}',true);
+      SELECT public.acting_company(${qid(13)}) IS NULL; SELECT time_zone FROM app_settings;
+      SELECT count(*) FROM app_settings WHERE company_id=${qid(2)}; SELECT count(*) FROM status_codes WHERE company_id=${qid(2)};
+      ROLLBACK;`);
+    expect(member).toMatch(/\nt\nAmerica\/New_York\n0\n0$/);
+    const stranger = JSON.stringify({ sub: uid(98), aal: "aal2" });
+    const none = ok(`BEGIN; RESET ROLE; INSERT INTO platform_sessions(user_id,company_id,expires_at) VALUES(${qid(98)},${qid(1)},now()+interval '60 minutes');
+      SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','${stranger}',true);
+      SELECT public.acting_company(${qid(98)}) IS NULL; SELECT count(*) FROM app_settings; SELECT count(*) FROM status_codes;
+      ROLLBACK;`);
+    expect(none).toMatch(/\nt\n0\n0$/);
+  });
 });

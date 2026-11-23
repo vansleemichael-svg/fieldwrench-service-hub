@@ -385,7 +385,8 @@ AS $function$
     end from public.user_roles where user_id=_user_id) end $function$
 ;
 CREATE OR REPLACE FUNCTION public.has_any_role(_user_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id) $$;
+  SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _user_id)
+      OR public.acting_company(_user_id) IS NOT NULL $$;
 CREATE OR REPLACE FUNCTION public.can_manage_user(_target uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT public.has_permission(auth.uid(), 'manage_users')
     AND (public.user_company(_target) IS NULL OR public.user_company(_target) = public.current_company_id())
