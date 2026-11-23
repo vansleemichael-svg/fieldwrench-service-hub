@@ -57,5 +57,16 @@
 9. No direct INSERT/UPDATE grants on `worker_compensation`. Writes only via SECURITY DEFINER `set_worker_compensation(...)` requiring `manage_compensation` AND not acting-as, writing the audit entry. Test: act-as cannot write pay.
 10. Test: the employee sync touches only the linked employee row in the same company.
 
+## Engineering requirements
+- E1. Every SECURITY DEFINER function and trigger checks the target worker's company_id = current_company_id(), else raises 'Worker not found'. Test: Admin in A using a B worker_id errors on read and write.
+- E2. Every SECURITY DEFINER RPC raises unless mfa_ok() (like delete_work_order). Test: aal1 user with a verified factor rejected.
+- E3. All new functions: SET search_path = public; REVOKE EXECUTE FROM PUBLIC, anon; GRANT to authenticated only for app-called RPCs (none for triggers). Test: anon cannot execute get_worker_compensation.
+- E4. worker_compensation is append-only: set_worker_compensation only INSERTs a new effective-dated row with a required reason. Test: UPDATE and DELETE fail for every role, including Owner.
+- E5. Security tests apply the real 0054/0055 migration files. After applying live, a read-only check confirms authenticated has no SELECT/INSERT/UPDATE/DELETE on worker_compensation; result reported.
+
+## Step 2 notes (not built now)
+- Backfill workers from active non-demo employees.
+- adminCreateAccount / adminCreateUser also create the linked worker row.
+
 ## Scope of this build
 Step 1 only: migrations + permission seeding + FW_SECURITY_TEST suite. Security test results reported before Step 2.
