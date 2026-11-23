@@ -27,4 +27,5 @@
 - [ ] Workforce Step 3: tech own profile, dev role preview, sample-workers button
 
 - [x] Workforce Step 2: directory, profiles, add/edit form, backfill, new accounts linked
-- [ ] Workforce Step 3: dev-only role preview toggle; check My profile with testtech (waits on testtech account)
+- [x] Workforce Step 3: dev-only role preview toggle (Admin/HR, Dispatcher, Technician) — hide-only, verified on screen
+- [ ] Check tech My profile with testtech (waits on testtech account)

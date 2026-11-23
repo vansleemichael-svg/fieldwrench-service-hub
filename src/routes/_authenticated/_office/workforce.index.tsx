@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { requirePermission, useMe } from "@/lib/auth";
+import { previewCan, useRolePreview } from "@/lib/rolePreview";
 import { useSeedWorkers, workersQuery } from "@/lib/workers";
 import { filterWorkers, STATUS_LABEL, TRADE_LABEL, TYPE_LABEL, WORKER_STATUSES, WORKER_TYPES, needsDispatchLink, type WorkerStatus, type WorkerType } from "@/lib/workerRules";
 import { EmptyState, PageHeader } from "@/components/fw/common";
@@ -32,7 +33,8 @@ const sel = "h-11 rounded-md border bg-background px-2 text-sm md:h-9";
 function Directory() {
   const { data: rows } = useSuspenseQuery(workersQuery);
   const { data: me } = useMe();
-  const canManage = !!me?.can("manage_workers");
+  const preview = useRolePreview();
+  const canManage = !!me && previewCan(me.can, preview, "manage_workers");
   const navigate = useNavigate();
   const seed = useSeedWorkers();
   const [q, setQ] = useState("");

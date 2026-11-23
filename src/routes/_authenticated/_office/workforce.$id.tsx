@@ -3,6 +3,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { requirePermission, useMe } from "@/lib/auth";
+import { previewCan, useRolePreview } from "@/lib/rolePreview";
 import { fmtDateTime, fmtMoney } from "@/lib/format";
 import { payQuery, useArchiveWorker, useSetPay, workerAuditQuery, workerQuery, workersQuery, dispatchEmployeesQuery, type Worker } from "@/lib/workers";
 import { currentPay, PAY_LABEL, PAY_TYPES, paySchema, TRADE_LABEL, TYPE_LABEL, needsDispatchLink } from "@/lib/workerRules";
@@ -42,9 +43,10 @@ function Profile() {
   const { data: me } = useMe();
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
+  const preview = useRolePreview();
   if (!w) return null;
-  const canManage = !!me?.can("manage_workers");
-  const canPay = !!me?.can("view_compensation") && !me?.acting;
+  const canManage = !!me && previewCan(me.can, preview, "manage_workers");
+  const canPay = !!me && previewCan(me.can, preview, "view_compensation") && !me.acting;
   const tabs: Tab[] = ["overview", ...(canPay ? (["pay"] as const) : []), ...(canManage ? (["activity"] as const) : [])];
   return (
     <div>
@@ -55,7 +57,7 @@ function Profile() {
         {tabs.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("min-h-11 border-b-2 px-3 md:min-h-9", tab === t ? "border-primary font-medium" : "border-transparent text-muted-foreground")}>{t === "pay" ? "Compensation" : t === "overview" ? "Overview" : "Activity"}</button>)}
       </div>
       {tab === "overview" && <Overview w={w} canManage={canManage} />}
-      {tab === "pay" && canPay && <PayTab id={w.id} canEdit={!!me?.can("manage_compensation")} />}
+      {tab === "pay" && canPay && <PayTab id={w.id} canEdit={!!me && previewCan(me.can, preview, "manage_compensation")} />}
       {tab === "activity" && canManage && <Activity id={w.id} />}
       <WorkerForm open={editing} onOpenChange={setEditing} worker={w} />
     </div>

@@ -19,6 +19,7 @@ import { signOut, useMe, useSettings } from "@/lib/auth";
 import { DisplayControls } from "./DisplayControls";
 import { BrandMark } from "./BrandMark";
 import { ActingBanner } from "./ActingBanner";
+import { RolePreviewBar } from "./RolePreviewBar";
 import { BRAND } from "@/lib/brand";
 import { setTechPreview } from "@/lib/techPreview";
 import { useEmployees } from "@/lib/data";
@@ -111,6 +112,7 @@ export function OfficeShell() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
     <ActingBanner />
+    <RolePreviewBar />
     <div className="office-shell flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:flex-row">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">Skip to content</a>
       {/* Phone top bar */}
