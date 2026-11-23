@@ -379,6 +379,20 @@
       "when": 1795403851116,
       "tag": "0053_money_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795451875365,
+      "tag": "0054_hris_workers",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795451906890,
+      "tag": "0055_hris_seed_function",
+      "breakpoints": true
     }
   ]
 }

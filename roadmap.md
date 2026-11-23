@@ -21,3 +21,7 @@
 - [x] Discount & refund approvals
 
 - [x] Docs sign-in sharing: fw_docs cookie (aal2 rule) + /login?next= docs allow-list + tests
+
+- [x] Workforce Step 1: workers, append-only pay (RPC-only), HR audit log, permissions, 44 isolated security checks
+- [ ] Workforce Step 2: directory, worker profile, add/edit drawer, backfill from employees, account creation links worker — waits on your review of Step 1 results
+- [ ] Workforce Step 3: tech own profile, dev role preview, sample-workers button

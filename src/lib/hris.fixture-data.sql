@@ -1,0 +1,12 @@
+-- Loaded after the real 0054/0055 migrations (fictional TEST rows).
+INSERT INTO public.workers(id,company_id,user_id,employee_id,full_name,worker_type,status) VALUES
+ ('00000000-0000-0000-0000-000000000900','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000100','TEST Tech A','w2_technician','active'),
+ ('00000000-0000-0000-0000-000000000990','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000020','00000000-0000-0000-0000-000000000200','TEST Tech B','w2_technician','active');
+INSERT INTO public.workers(id,company_id,full_name,worker_type,status,supervisor_id) VALUES
+ ('00000000-0000-0000-0000-000000000901','00000000-0000-0000-0000-000000000001','TEST Helper A','apprentice_helper','active','00000000-0000-0000-0000-000000000900');
+INSERT INTO public.workers(id,company_id,employee_id,full_name,worker_type,status,is_demo) VALUES
+ ('00000000-0000-0000-0000-000000000902','00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000102','TEST Demo Worker','w2_technician','active',true);
+INSERT INTO public.worker_compensation(company_id,worker_id,pay_type,base_rate,effective_date,reason) VALUES
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000900','hourly',32,'2026-01-01','TEST start'),
+ ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000902','hourly',20,'2026-01-01','TEST demo'),
+ ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000990','hourly',40,'2026-01-01','TEST start');

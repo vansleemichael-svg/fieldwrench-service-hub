@@ -41,4 +41,9 @@ describe("permissions", () => {
     expect(groupFromRoles([{ role: "office", preset: "supervisor" }])).toBe("supervisor");
     expect(loginDestination("parts")).toBe("/dispatch");
   });
+  it("includes the four Workforce keys", () => {
+    for (const k of ["view_workers", "manage_workers", "view_compensation", "manage_compensation"]) expect(PERMISSIONS.some(([key]) => key === k)).toBe(true);
+  });
+  it.each([["owner", true], ["admin", true], ["supervisor", false], ["office", false], ["technician", false]] as const)("view_compensation default for %s", (group, want) =>
+    expect(resolvePermission(group, "view_compensation", ["admin", "supervisor", "office", "technician"].map((group_key) => ({ group_key, permission: "view_compensation", allowed: group_key === "admin" })), [])).toBe(want));
 });

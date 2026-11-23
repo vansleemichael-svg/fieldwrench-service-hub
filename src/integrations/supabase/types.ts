@@ -574,6 +574,50 @@ export type Database = {
           },
         ]
       }
+      hr_audit_log: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          changed_fields: Json
+          company_id: string
+          created_at: string
+          id: string
+          reason: string | null
+          table_name: string
+          worker_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          changed_fields?: Json
+          company_id: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+          table_name: string
+          worker_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          changed_fields?: Json
+          company_id?: string
+          created_at?: string
+          id?: string
+          reason?: string | null
+          table_name?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_audit_log_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_locations: {
         Row: {
           company_id: string
@@ -2727,6 +2771,154 @@ export type Database = {
           },
         ]
       }
+      worker_compensation: {
+        Row: {
+          base_rate: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          effective_date: string
+          id: string
+          pay_notes: string | null
+          pay_type: Database["public"]["Enums"]["pay_type"]
+          reason: string
+          worker_id: string
+        }
+        Insert: {
+          base_rate: number
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          effective_date: string
+          id?: string
+          pay_notes?: string | null
+          pay_type: Database["public"]["Enums"]["pay_type"]
+          reason: string
+          worker_id: string
+        }
+        Update: {
+          base_rate?: number
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          effective_date?: string
+          id?: string
+          pay_notes?: string | null
+          pay_type?: Database["public"]["Enums"]["pay_type"]
+          reason?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_compensation_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_compensation_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workers: {
+        Row: {
+          archived_at: string | null
+          company_id: string
+          created_at: string
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          employee_id: string | null
+          full_name: string
+          hire_date: string | null
+          home_shop: string | null
+          id: string
+          is_demo: boolean
+          payroll_ref: string | null
+          phone: string | null
+          status: Database["public"]["Enums"]["worker_status"]
+          supervisor_id: string | null
+          termination_date: string | null
+          trades: string[]
+          updated_at: string
+          user_id: string | null
+          worker_type: Database["public"]["Enums"]["worker_type"]
+        }
+        Insert: {
+          archived_at?: string | null
+          company_id?: string
+          created_at?: string
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          employee_id?: string | null
+          full_name: string
+          hire_date?: string | null
+          home_shop?: string | null
+          id?: string
+          is_demo?: boolean
+          payroll_ref?: string | null
+          phone?: string | null
+          status?: Database["public"]["Enums"]["worker_status"]
+          supervisor_id?: string | null
+          termination_date?: string | null
+          trades?: string[]
+          updated_at?: string
+          user_id?: string | null
+          worker_type?: Database["public"]["Enums"]["worker_type"]
+        }
+        Update: {
+          archived_at?: string | null
+          company_id?: string
+          created_at?: string
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          employee_id?: string | null
+          full_name?: string
+          hire_date?: string | null
+          home_shop?: string | null
+          id?: string
+          is_demo?: boolean
+          payroll_ref?: string | null
+          phone?: string | null
+          status?: Database["public"]["Enums"]["worker_status"]
+          supervisor_id?: string | null
+          termination_date?: string | null
+          trades?: string[]
+          updated_at?: string
+          user_id?: string | null
+          worker_type?: Database["public"]["Enums"]["worker_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workers_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workers_supervisor_id_fkey"
+            columns: ["supervisor_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2813,6 +3005,27 @@ export type Database = {
       employee_login_email: {
         Args: { _code: string; _company: string }
         Returns: string
+      }
+      get_worker_compensation: {
+        Args: { _worker: string }
+        Returns: {
+          base_rate: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          effective_date: string
+          id: string
+          pay_notes: string | null
+          pay_type: Database["public"]["Enums"]["pay_type"]
+          reason: string
+          worker_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "worker_compensation"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       has_any_role: { Args: { _user_id: string }; Returns: boolean }
       has_permission: {
@@ -3015,6 +3228,7 @@ export type Database = {
         }
       }
       require_aal2: { Args: never; Returns: undefined }
+      seed_sample_workers: { Args: never; Returns: number }
       service_history: {
         Args: { _equipment?: string; _location?: string }
         Returns: {
@@ -3039,6 +3253,34 @@ export type Database = {
           _wo: string
         }
         Returns: undefined
+      }
+      set_worker_compensation: {
+        Args: {
+          _base_rate: number
+          _effective_date: string
+          _pay_notes?: string
+          _pay_type: Database["public"]["Enums"]["pay_type"]
+          _reason: string
+          _worker: string
+        }
+        Returns: {
+          base_rate: number
+          company_id: string
+          created_at: string
+          created_by: string | null
+          effective_date: string
+          id: string
+          pay_notes: string | null
+          pay_type: Database["public"]["Enums"]["pay_type"]
+          reason: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "worker_compensation"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
@@ -3150,6 +3392,7 @@ export type Database = {
       app_role: "owner" | "admin" | "office" | "technician"
       equipment_category: "hvac" | "exhaust" | "refrigeration" | "hot_side"
       line_type: "labor" | "material" | "service_call" | "other"
+      pay_type: "hourly" | "flat_rate" | "salary" | "blended"
       pb_category: "labor" | "service_call" | "material" | "motor" | "other"
       wo_priority: "low" | "normal" | "high" | "emergency"
       wo_status:
@@ -3162,6 +3405,12 @@ export type Database = {
         | "completed"
         | "invoiced"
         | "cancelled"
+      worker_status: "active" | "onboarding" | "on_leave" | "inactive"
+      worker_type:
+        | "w2_technician"
+        | "apprentice_helper"
+        | "sub_1099"
+        | "dispatch_office"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3292,6 +3541,7 @@ export const Constants = {
       app_role: ["owner", "admin", "office", "technician"],
       equipment_category: ["hvac", "exhaust", "refrigeration", "hot_side"],
       line_type: ["labor", "material", "service_call", "other"],
+      pay_type: ["hourly", "flat_rate", "salary", "blended"],
       pb_category: ["labor", "service_call", "material", "motor", "other"],
       wo_priority: ["low", "normal", "high", "emergency"],
       wo_status: [
@@ -3304,6 +3554,13 @@ export const Constants = {
         "completed",
         "invoiced",
         "cancelled",
+      ],
+      worker_status: ["active", "onboarding", "on_leave", "inactive"],
+      worker_type: [
+        "w2_technician",
+        "apprentice_helper",
+        "sub_1099",
+        "dispatch_office",
       ],
     },
   },
