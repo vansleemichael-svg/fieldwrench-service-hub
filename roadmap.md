@@ -11,6 +11,7 @@
 - [x] Console functions: pause/archive with typed name + reason, act-as with reason and 60-min limit, users count, company detail, activity log with filters/paging
 - [x] Console design + mobile layout, "Edit with Lovable" badge hidden
 - [ ] Connect each company's web address (e.g. demo.fieldwrenchpro.com) — waits on you deciding to publish/connect the domain
-- [ ] Parts & Inventory Phase 1 — plan revised, awaiting approval
-- [ ] Apply user's 0048 fix before Parts & Inventory 0049 — waits on push to GitHub
+- [x] Parts & Inventory Phase 1 (ledger, office Inventory page, tech My truck)
+- [ ] Tech My truck check with real technician login — waits on user's testtech account
+- [x] Apply user's 0048 fix before Parts & Inventory 0049
 - [ ] Leave-by live test — waits on TEST tech account and shop address
