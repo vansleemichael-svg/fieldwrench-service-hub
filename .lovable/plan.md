@@ -1,32 +1,45 @@
-# Docs sign-in sharing (app side only)
+# Workforce (HRIS) module — Phase 1
 
-## What changes for users
-- Signed-in users on fieldwrenchpro.com get a short-lived `fw_docs` cookie that docs.fieldwrenchpro.com can check.
-- Visiting `/login?next=https://docs.fieldwrenchpro.com/...` signs you in (including 2-step verification) and sends you back to that docs page. Any other `next` is ignored.
-- Signing out removes the cookie. Preview and localhost are untouched.
+## How it fits your existing app
+- Tenant = existing `company_id` (no new tenant or login system). Membership = existing `user_roles` / `current_company_id()`; roles stay in `user_roles`.
+- Every new table: `company_id not null default current_company_id()`, RLS on, RESTRICTIVE "company scope" + RESTRICTIVE `mfa_ok()` policies (same pattern as all tenant tables), anon revoked.
+- Role mapping (enforced by permission keys via `has_permission()`, not group names):
+  - **Admin / HR** = Owner, Admin, or anyone granted new `manage_workers` + `view_compensation`.
+  - **Dispatcher / Manager** = Office (incl. Supervisor preset): `view_workers` only.
+  - **Technician** = own worker row only (matched by `user_id = auth.uid()`), never pay.
+- Existing `employees` table (dispatch, colors, assignments) stays untouched. `workers.employee_id` (nullable) optionally links a worker to a dispatch employee — no data copied or changed.
+- No SSN, bank, full DOB or tax IDs. Optional `payroll_ref` text only.
+- Soft delete only: `archived_at`; DELETE not granted to anyone.
 
-## Steps
-1. **Cookie helper** — new `src/lib/docsCookie.ts`:
-   - `isFieldWrenchHost(hostname)`: true only for `fieldwrenchpro.com` or `*.fieldwrenchpro.com` (exact label match, not "endsWith" on raw string, so `evilfieldwrenchpro.com` is rejected).
-   - `setDocsCookie(session)`: `fw_docs=<access_token>; Domain=.fieldwrenchpro.com; Path=/; Secure; SameSite=Lax; Max-Age=<expires_at - now>` (skips if <= 0).
-   - `clearDocsCookie()`: same Domain/Path, `Max-Age=0`.
-2. **Wire into the existing single auth listener** in `src/routes/__root.tsx` (no second listener): set on `SIGNED_IN`, `TOKEN_REFRESHED` (and `INITIAL_SESSION`, so already-signed-in users who open the app get the cookie — say if you want this left out); clear on `SIGNED_OUT`. Placed before the current early returns so router/query behavior is unchanged. Supabase session storage untouched.
-3. **`next` allow-list** — new `src/lib/docsRedirect.ts` `safeDocsNext(next)`: parse with `URL`, require `protocol === "https:"`, `hostname === "docs.fieldwrenchpro.com"`, no username/password, default port, and raw string starting with `https://docs.fieldwrenchpro.com/`. Otherwise `null`.
-4. **`/login` route** — new `src/routes/login.tsx` that validates `next` and redirects to `/` (office sign-in) carrying `next`. Add optional `next` to `/` and `/tech/login` search.
-5. **After sign-in** — in `src/routes/index.tsx` and `src/routes/tech_.login.tsx` (submit handler and the "already signed in" beforeLoad): if `prepareLogin` sends to `/mfa`, pass `next` along; otherwise, if `safeDocsNext(next)` is valid, set the cookie then `window.location.assign(url)` (external URL; router can't navigate cross-origin). Else normal landing.
-6. **`/mfa`** — `src/routes/mfa.tsx`: after verify, check `safeDocsNext(next)` first, then existing `safeNext` for internal paths. Existing internal behavior unchanged.
-7. **Tests** — `src/lib/docsRedirect.test.ts`: allowed docs URL; other domain; `docs.fieldwrenchpro.com.evil.com`; `javascript:` (incl. mixed case); plus `http://`, `https://docs.fieldwrenchpro.com@evil.com/`, protocol-relative `//evil.com`, empty. `src/lib/docsCookie.test.ts`: host check, Max-Age math, clear string.
+## Database (migrations 0054, 0055)
+**0054_hris_workers**
+- `workers`: company_id, user_id (nullable), employee_id (nullable), full_name, phone, email, worker_type (enum: w2_technician, apprentice_helper, sub_1099, dispatch_office), status (enum: active, onboarding, on_leave, inactive), hire_date, termination_date, home_shop, supervisor_id → workers (trigger checks same company, no self), emergency_contact_name/phone, payroll_ref, created_at, updated_at, archived_at. Trade tag (hvac/plumbing/electrical/solar) as `trades text[]`.
+- `worker_compensation`: worker_id, company_id, pay_type (hourly, flat_rate, salary, blended), base_rate, pay_notes, effective_date. Policies require `view_compensation` (SELECT) / `manage_compensation` (INSERT/UPDATE). Dispatchers and techs get zero rows from the API.
+- `hr_audit_log`: company_id, actor_user_id, worker_id, table_name, action (view/create/update/archive), changed_fields jsonb (old/new per changed column), reason, created_at. SELECT only for Admin/HR; no INSERT/UPDATE/DELETE grants — written only by SECURITY DEFINER triggers on workers and worker_compensation. Status changes and archive detected and logged as such. Compensation diffs are logged only to Admin/HR-readable rows.
+- `log_compensation_view(_worker)` RPC writes a "view" entry when the Compensation tab opens.
+- Integrity trigger: worker/compensation company must match; user_id must be a member of the same company.
+- New permission keys `view_workers`, `manage_workers`, `view_compensation`, `manage_compensation`: seeded in NULL-company templates and copied to every existing company (Admin all; Office/Supervisor `view_workers`; Technician/Parts none). Owner-equivalent via has_permission.
 
-## Files
-- New: `src/lib/docsCookie.ts`, `src/lib/docsRedirect.ts`, their tests, `src/routes/login.tsx`
-- Edit: `src/routes/__root.tsx`, `src/routes/index.tsx`, `src/routes/tech_.login.tsx`, `src/routes/mfa.tsx`, `AGENTS.md` (one rule)
-- No database, RLS, role or tenant data changes. No migrations.
+**0055_hris_seed_function**
+- `seed_sample_workers()` SECURITY DEFINER, requires `manage_workers`, inserts ~12 fictional "TEST"-flagged workers (`is_demo=true`) for a sample HVAC/plumbing shop across all types/statuses with supervisors and compensation — only if the caller's company has zero workers. Triggered by an "Load sample workers" button on the empty directory, never automatically, never on the Demo company unless you click it there.
 
-## Risks to weigh
-- **Token in a readable cookie:** must be non-HttpOnly (set by browser JS), so any script on any fieldwrenchpro.com subdomain can read it, and it's sent to every subdomain — including future company subdomains (acme.fieldwrenchpro.com). The docs site should verify the JWT signature (JWKS) and expiry, not just presence.
-- **Access token is a full API credential** for ~1 hour; if the docs site logs cookies or is compromised, it can call the backend as that user. A scoped short-lived docs token from a server function would be safer (can be a later step).
-- **aal1 tokens:** a user with 2FA who hasn't finished the code step still has a token. I'll only set the cookie once the session is aal2 or the user has no verified factor; docs should also check `aal` if you want strictness.
-- **"Remember me" off:** cookie may outlive the app session until token expiry (max ~1h).
-- **Expiry gaps:** if the app tab is closed, the cookie isn't refreshed; docs will bounce to `/login?next=` after expiry — expected.
-- Cookie size (~1–2 KB) is within limits.
-- Can only be verified on the real domain, which is not published/connected yet; preview will show no cookie by design.
+## App
+- `src/lib/permissions.ts` + test: add the 4 keys and labels.
+- `src/lib/workers.ts`: query options (directory, worker, compensation, audit), mutations, zod schema (name required ≤100, email/phone format, termination ≥ hire, rate ≥ 0).
+- `src/lib/workerRules.ts` + test: filtering/search, status badge mapping, effective-pay pick (latest effective_date ≤ today).
+- `src/routes/_authenticated/_office/workforce.index.tsx`: directory — search name/shop, filters (type, status, shop), status badges, "Show archived" off by default, compact table on desktop / cards under 768px.
+- `src/routes/_authenticated/_office/workforce.$id.tsx`: profile with tabs Overview, Compensation (only rendered with `view_compensation`), Activity. Archive with typed reason.
+- `src/components/fw/WorkerForm.tsx`: Add/Edit in the existing office side drawer (Sheet) — office only, tech app keeps its no-drawer rule.
+- `src/routes/_authenticated/tech/profile.tsx`: technician's own read-only profile, no pay (inline sections only).
+- OfficeShell nav: "Workforce" link gated by `view_workers`.
+- Dev-only role preview toggle (Admin/HR, Dispatcher, Technician) shown only in dev/preview builds; it only changes what the UI hides — the database still enforces real permissions, and a banner says so.
+
+## Tests
+- Unit: permissions, workerRules, form validation.
+- FW_SECURITY_TEST=1 isolated suite: dispatcher/tech get 0 compensation rows; tech sees only own worker; cross-company reads/writes denied; no DELETE anywhere; audit log not writable/updatable; triggers log create/update/status/archive with old/new; supervisor and user from another company rejected; seed refuses when workers exist.
+
+## Risks / flags
+- Overlap with `employees`: two people lists until a later phase decides on merging. Linking is optional and non-destructive.
+- "view" audit entries are app-triggered (Postgres can't log SELECTs); the RPC records them but a direct API read wouldn't.
+- Seeding into an existing company creates fictional rows there; kept as a manual button and marked TEST/is_demo so `clear_demo_data()` can remove them (function extended to include workers).
+- Suggest splitting: Step 1 database + security tests; Step 2 directory/profile/drawer; Step 3 tech profile, role preview, seed.
