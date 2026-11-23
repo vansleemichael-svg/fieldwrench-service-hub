@@ -13,3 +13,4 @@
 - Login lockout increments atomically via `login_attempt_fail()`. Failures are padded to MIN_FAIL_MS, and unknown IDs run a dummy password check.
 - Shop Stops use SELECT-only client grants and company/MFA-checked RPCs; acknowledgement is own-employee-only, while management requires the permission and excludes technician accounts. Query keys and drive caches include the active company and material stop values so tenant switches and acknowledgements cannot leak or unnecessarily refresh routes.
 - Opt-in PostgreSQL security suites run serially against the fixed local fw_security_test database because each rebuilds its fixture; never use managed connection variables.
+- Discount/refund requests use `request_/decide_money_approval` RPCs (audited, no self-approval); `view_billing` stays Owner-only by trigger.
