@@ -26,7 +26,7 @@ const line = (item: number, extra = "", vals = "") => `INSERT INTO work_order_li
     for (const part of ["schema", "functions", "policies", "data"]) ok("SET check_function_bodies=off;\n" + readFileSync(join("src/lib", `securityGaps.fixture-${part}.sql`), "utf8"));
     ok(readFileSync("src/lib/shopStops.fixture-extra.sql", "utf8"));
     ok(readFileSync("src/lib/inventory.fixture-extra.sql", "utf8"));
-    for (const name of readdirSync("drizzle/migrations").filter((f) => /^00(4[4-9]|5[01])_.*\.sql$/.test(f)).sort()) {
+    for (const name of readdirSync("drizzle/migrations").filter((f) => /^00(4[4-9]|5[0-2])_.*\.sql$/.test(f)).sort()) {
       ok(readFileSync(join("drizzle/migrations", name), "utf8"));
     }
   });
@@ -76,6 +76,16 @@ const line = (item: number, extra = "", vals = "") => `INSERT INTO work_order_li
   });
   it("owner without truck falls back to own company's warehouse", () => expect(last(as(12, line(601)))).toBe(`${id(501).replaceAll("'", "")}|7`));
   it("foreign location id is rejected", () => denied(15, line(600, ",inventory_location_id", `,${id(510)}`), /another company/));
+  it("zero or negative part quantity is rejected", () => {
+    denied(15, line(600).replace(",2,12,", ",-10,12,"), /greater than zero/);
+    denied(15, line(600).replace(",2,12,", ",0,12,"), /greater than zero/);
+    denied(15, `${line(600)}; UPDATE work_order_line_items SET qty=-5`, /greater than zero/);
+  });
+  it("technician cannot take parts from another technician's truck", () => {
+    denied(10, line(600, ",inventory_location_id", `,${id(502)}`), /own truck or a warehouse/);
+    denied(10, `${line(600)}; UPDATE work_order_line_items SET inventory_location_id=${id(502)}`, /own truck or a warehouse/);
+  });
+  it("technician can still pick a warehouse", () => expect(last(as(10, line(600, ",inventory_location_id", `,${id(501)}`)))).toBe(`${id(501).replaceAll("'", "")}|4`));
   it("foreign item id is rejected", () => denied(15, line(610), /another company/));
   it("changing item, location or type reverses and reapplies", () => {
     const r = as(15, `${line(600, ",inventory_location_id", `,${id(500)}`)}; UPDATE work_order_line_items SET inventory_location_id=${id(502)}; ${qty(600, 500)}; ${qty(600, 502)}; UPDATE work_order_line_items SET price_book_item_id=${id(601)}; ${qty(600, 502)}; ${qty(601, 502)}; UPDATE work_order_line_items SET line_type='labor'; ${qty(601, 502)}; ${INVARIANTS}`);

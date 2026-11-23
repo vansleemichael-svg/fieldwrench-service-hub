@@ -365,6 +365,13 @@
       "when": 1795395624605,
       "tag": "0051_parts_group_constraints",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1795395625605,
+      "tag": "0052_job_parts_qty_and_truck_guard",
+      "breakpoints": true
     }
   ]
 }
