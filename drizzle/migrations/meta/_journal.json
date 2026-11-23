@@ -372,6 +372,13 @@
       "when": 1795395625605,
       "tag": "0052_job_parts_qty_and_truck_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795403851116,
+      "tag": "0053_money_approvals",
+      "breakpoints": true
     }
   ]
 }

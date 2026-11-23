@@ -21,6 +21,8 @@ export const PERMISSIONS = [
   ["view_as_technician", "Use “View as technician”"],
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number][0];
+/** Never grantable to presets or individual users (database trigger enforces the same); Owners have them implicitly. */
+export const OWNER_ONLY: readonly Permission[] = ["view_billing"];
 
 export type Group = "owner" | "admin" | "supervisor" | "parts" | "office" | "technician";
 export const GROUP_LABEL: Record<Group, string> = { owner: "Owner", admin: "Admin", supervisor: "Office — Supervisor", parts: "Office — Parts", office: "Office", technician: "Field Technician" };

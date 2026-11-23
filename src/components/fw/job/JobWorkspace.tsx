@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { PinnedTabsList, pinnedTrigger } from "@/components/fw/PinnedTabs";
 import { Loading, More } from "@/components/fw/common";
 import { useMe, useSettings } from "@/lib/auth";
+import { MoneyRequest } from "./MoneyRequest";
 import { logActivity, useEmployees, woPaymentsQuery, type WoDetail } from "@/lib/data";
 import { useLookups, type Lookups } from "@/lib/lookups";
 import { amountDue, equipmentLine, jobNo, stampPrefix } from "@/lib/pricing";
@@ -84,6 +85,7 @@ export function JobWorkspace({ wo, mode, tab: tabProp, onTab, wrapExtra, timeExt
           <WorkflowSection field="equipment" title="Equipment at this job"><EquipmentTab wo={wo} mode={mode} /></WorkflowSection>
           <WorkflowSection field="completion_notes" title="Work performed">{wrapExtra}</WorkflowSection>
           <WorkflowSection field="line_items" title="Labor & parts"><TimeMaterial wo={wo} readOnly={closed} large /></WorkflowSection>
+          <details className="rounded-lg border bg-card"><summary className="flex min-h-12 cursor-pointer list-none items-center px-4 text-sm font-semibold">Discount or refund</summary><div className="px-4 pb-3"><MoneyRequest wo={wo.id} invoices={wo.invoices.map((i) => ({ id: i.id, number: i.number }))} /></div></details>
           <WorkflowSection field="photo" title="Photos"><Attachments wo={wo} mode={mode} inline /></WorkflowSection>
           <Signature wo={wo} />
         </> : <>
@@ -513,6 +515,7 @@ function Payment({ wo }: { wo: WoDetail }) {
         </tbody>
       </table>
       <p className="mt-2 text-xs text-muted-foreground">Total {fmtMoney(total)} · card processing is not connected; record payments taken here.</p>
+      <MoneyRequest wo={wo.id} invoices={wo.invoices.map((i) => ({ id: i.id, number: i.number }))} />
     </Panel>
   );
 }

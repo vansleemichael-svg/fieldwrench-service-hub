@@ -1093,6 +1093,99 @@ export type Database = {
         }
         Relationships: []
       }
+      money_approvals: {
+        Row: {
+          amount: number
+          company_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          invoice_id: string | null
+          kind: string
+          reason: string
+          requested_by: string
+          result_line_id: string | null
+          result_payment_id: string | null
+          status: string
+          updated_at: string
+          work_order_id: string
+        }
+        Insert: {
+          amount: number
+          company_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          invoice_id?: string | null
+          kind: string
+          reason: string
+          requested_by: string
+          result_line_id?: string | null
+          result_payment_id?: string | null
+          status?: string
+          updated_at?: string
+          work_order_id: string
+        }
+        Update: {
+          amount?: number
+          company_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          invoice_id?: string | null
+          kind?: string
+          reason?: string
+          requested_by?: string
+          result_line_id?: string | null
+          result_payment_id?: string | null
+          status?: string
+          updated_at?: string
+          work_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "money_approvals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "money_approvals_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "money_approvals_result_line_id_fkey"
+            columns: ["result_line_id"]
+            isOneToOne: false
+            referencedRelation: "work_order_line_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "money_approvals_result_payment_id_fkey"
+            columns: ["result_payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "money_approvals_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_changes: {
         Row: {
           actor: string | null
@@ -2683,6 +2776,33 @@ export type Database = {
       company_member_ids: { Args: { _company: string }; Returns: string[] }
       current_company_id: { Args: never; Returns: string }
       current_employee_id: { Args: never; Returns: string }
+      decide_money_approval: {
+        Args: { _approve: boolean; _id: string; _note?: string }
+        Returns: {
+          amount: number
+          company_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          invoice_id: string | null
+          kind: string
+          reason: string
+          requested_by: string
+          result_line_id: string | null
+          result_payment_id: string | null
+          status: string
+          updated_at: string
+          work_order_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "money_approvals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       delete_shop_stop: {
         Args: { _date: string; _employee: string }
         Returns: boolean
@@ -2750,6 +2870,7 @@ export type Database = {
       is_platform_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       job_notification_recipients: { Args: { _wo: string }; Returns: string[] }
+      log_own_password_change: { Args: never; Returns: undefined }
       login_attempt_fail: {
         Args: { _key: string; _limit: number; _lock_minutes: number }
         Returns: boolean
@@ -2859,6 +2980,39 @@ export type Database = {
       process_document: {
         Args: { _type: string; _wo: string }
         Returns: undefined
+      }
+      request_money_approval: {
+        Args: {
+          _amount: number
+          _invoice?: string
+          _kind: string
+          _reason: string
+          _wo: string
+        }
+        Returns: {
+          amount: number
+          company_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          invoice_id: string | null
+          kind: string
+          reason: string
+          requested_by: string
+          result_line_id: string | null
+          result_payment_id: string | null
+          status: string
+          updated_at: string
+          work_order_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "money_approvals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       require_aal2: { Args: never; Returns: undefined }
       service_history: {

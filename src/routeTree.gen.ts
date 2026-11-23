@@ -22,6 +22,8 @@ import { Route as AuthenticatedTechRouteRouteImport } from './routes/_authentica
 import { Route as TechLoginRouteImport } from './routes/tech_.login'
 import { Route as AuthenticatedOfficeAccountRouteImport } from './routes/_authenticated/_office/account'
 import { Route as AuthenticatedOfficeAnalyticsRouteImport } from './routes/_authenticated/_office/analytics'
+import { Route as AuthenticatedOfficeApprovalsRouteImport } from './routes/_authenticated/_office/approvals'
+import { Route as AuthenticatedOfficeBillingRouteImport } from './routes/_authenticated/_office/billing'
 import { Route as AuthenticatedOfficeDashboardRouteImport } from './routes/_authenticated/_office/dashboard'
 import { Route as AuthenticatedOfficeDispatchRouteImport } from './routes/_authenticated/_office/dispatch'
 import { Route as AuthenticatedOfficeImportRouteImport } from './routes/_authenticated/_office/import'
@@ -115,6 +117,18 @@ const AuthenticatedOfficeAnalyticsRoute =
   AuthenticatedOfficeAnalyticsRouteImport.update({
     id: '/analytics',
     path: '/analytics',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeApprovalsRoute =
+  AuthenticatedOfficeApprovalsRouteImport.update({
+    id: '/approvals',
+    path: '/approvals',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeBillingRoute =
+  AuthenticatedOfficeBillingRouteImport.update({
+    id: '/billing',
+    path: '/billing',
     getParentRoute: () => AuthenticatedOfficeRouteRoute,
   } as any)
 const AuthenticatedOfficeDashboardRoute =
@@ -294,6 +308,8 @@ export interface FileRoutesByFullPath {
   '/tech/login': typeof TechLoginRoute
   '/account': typeof AuthenticatedOfficeAccountRoute
   '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
+  '/approvals': typeof AuthenticatedOfficeApprovalsRoute
+  '/billing': typeof AuthenticatedOfficeBillingRoute
   '/dashboard': typeof AuthenticatedOfficeDashboardRoute
   '/dispatch': typeof AuthenticatedOfficeDispatchRoute
   '/import': typeof AuthenticatedOfficeImportRoute
@@ -333,6 +349,8 @@ export interface FileRoutesByTo {
   '/tech/login': typeof TechLoginRoute
   '/account': typeof AuthenticatedOfficeAccountRoute
   '/analytics': typeof AuthenticatedOfficeAnalyticsRoute
+  '/approvals': typeof AuthenticatedOfficeApprovalsRoute
+  '/billing': typeof AuthenticatedOfficeBillingRoute
   '/dashboard': typeof AuthenticatedOfficeDashboardRoute
   '/dispatch': typeof AuthenticatedOfficeDispatchRoute
   '/import': typeof AuthenticatedOfficeImportRoute
@@ -377,6 +395,8 @@ export interface FileRoutesById {
   '/tech_/login': typeof TechLoginRoute
   '/_authenticated/_office/account': typeof AuthenticatedOfficeAccountRoute
   '/_authenticated/_office/analytics': typeof AuthenticatedOfficeAnalyticsRoute
+  '/_authenticated/_office/approvals': typeof AuthenticatedOfficeApprovalsRoute
+  '/_authenticated/_office/billing': typeof AuthenticatedOfficeBillingRoute
   '/_authenticated/_office/dashboard': typeof AuthenticatedOfficeDashboardRoute
   '/_authenticated/_office/dispatch': typeof AuthenticatedOfficeDispatchRoute
   '/_authenticated/_office/import': typeof AuthenticatedOfficeImportRoute
@@ -420,6 +440,8 @@ export interface FileRouteTypes {
     | '/tech/login'
     | '/account'
     | '/analytics'
+    | '/approvals'
+    | '/billing'
     | '/dashboard'
     | '/dispatch'
     | '/import'
@@ -459,6 +481,8 @@ export interface FileRouteTypes {
     | '/tech/login'
     | '/account'
     | '/analytics'
+    | '/approvals'
+    | '/billing'
     | '/dashboard'
     | '/dispatch'
     | '/import'
@@ -502,6 +526,8 @@ export interface FileRouteTypes {
     | '/tech_/login'
     | '/_authenticated/_office/account'
     | '/_authenticated/_office/analytics'
+    | '/_authenticated/_office/approvals'
+    | '/_authenticated/_office/billing'
     | '/_authenticated/_office/dashboard'
     | '/_authenticated/_office/dispatch'
     | '/_authenticated/_office/import'
@@ -633,6 +659,20 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics'
       preLoaderRoute: typeof AuthenticatedOfficeAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/approvals': {
+      id: '/_authenticated/_office/approvals'
+      path: '/approvals'
+      fullPath: '/approvals'
+      preLoaderRoute: typeof AuthenticatedOfficeApprovalsRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/billing': {
+      id: '/_authenticated/_office/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AuthenticatedOfficeBillingRouteImport
       parentRoute: typeof AuthenticatedOfficeRouteRoute
     }
     '/_authenticated/_office/dashboard': {
@@ -837,6 +877,8 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedOfficeRouteRouteChildren {
   AuthenticatedOfficeAccountRoute: typeof AuthenticatedOfficeAccountRoute
   AuthenticatedOfficeAnalyticsRoute: typeof AuthenticatedOfficeAnalyticsRoute
+  AuthenticatedOfficeApprovalsRoute: typeof AuthenticatedOfficeApprovalsRoute
+  AuthenticatedOfficeBillingRoute: typeof AuthenticatedOfficeBillingRoute
   AuthenticatedOfficeDashboardRoute: typeof AuthenticatedOfficeDashboardRoute
   AuthenticatedOfficeDispatchRoute: typeof AuthenticatedOfficeDispatchRoute
   AuthenticatedOfficeImportRoute: typeof AuthenticatedOfficeImportRoute
@@ -858,6 +900,8 @@ const AuthenticatedOfficeRouteRouteChildren: AuthenticatedOfficeRouteRouteChildr
   {
     AuthenticatedOfficeAccountRoute: AuthenticatedOfficeAccountRoute,
     AuthenticatedOfficeAnalyticsRoute: AuthenticatedOfficeAnalyticsRoute,
+    AuthenticatedOfficeApprovalsRoute: AuthenticatedOfficeApprovalsRoute,
+    AuthenticatedOfficeBillingRoute: AuthenticatedOfficeBillingRoute,
     AuthenticatedOfficeDashboardRoute: AuthenticatedOfficeDashboardRoute,
     AuthenticatedOfficeDispatchRoute: AuthenticatedOfficeDispatchRoute,
     AuthenticatedOfficeImportRoute: AuthenticatedOfficeImportRoute,

@@ -15,3 +15,7 @@
 - [ ] Tech My truck check with real technician login — waits on user's testtech account
 - [x] Apply user's 0048 fix before Parts & Inventory 0049
 - [ ] Leave-by live test — waits on TEST tech account and shop address
+
+- [x] Change own password (office + tech)
+- [x] Owner-only Billing placeholder
+- [x] Discount & refund approvals

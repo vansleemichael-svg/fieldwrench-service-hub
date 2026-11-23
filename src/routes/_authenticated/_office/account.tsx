@@ -5,6 +5,7 @@ import { useEmployees } from "@/lib/data";
 import { useMe } from "@/lib/auth";
 import { DisplayControls } from "@/components/fw/DisplayControls";
 import { TwoFactorSettings } from "@/components/fw/TwoFactorSettings";
+import { ChangePassword } from "@/components/fw/ChangePassword";
 import { resolveTechColors, tc, TECH_PALETTE, usePrefs, useSavePrefs, useSetTechColor, useTechColorChoices, type BoardView } from "@/lib/techColors";
 import { Loading } from "@/components/fw/common";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,11 @@ function Account() {
             </select>
           </label>
         </div>
+      </section>
+
+      <section aria-labelledby="pw-h" className="rounded-lg border bg-card p-5">
+        <h2 id="pw-h" className="mb-3 text-sm font-semibold">Change password</h2>
+        <ChangePassword />
       </section>
 
       <section aria-labelledby="mfa-h" className="rounded-lg border bg-card p-5">

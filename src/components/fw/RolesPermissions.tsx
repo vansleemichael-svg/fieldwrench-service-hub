@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Section, Loading } from "@/components/fw/common";
 import { useMe } from "@/lib/auth";
-import { EDITABLE_GROUPS, GROUP_LABEL, groupFromRoles, PERMISSIONS, type Group } from "@/lib/permissions";
+import { EDITABLE_GROUPS, GROUP_LABEL, groupFromRoles, OWNER_ONLY, PERMISSIONS, type Group } from "@/lib/permissions";
 import { fmtDateTime } from "@/lib/format";
 
 /** Settings > Roles & permissions: group preset matrix, per-user overrides, recent audit log. */
@@ -48,7 +48,7 @@ export function RolesPermissions() {
                   <td className="py-1.5 font-medium md:font-normal">{label}</td>
                   <td className="stack-inline px-2 text-center" data-label="Owner"><Lock className="h-3.5 w-3.5 md:mx-auto text-muted-foreground" aria-label="Always allowed" /></td>
                   {EDITABLE_GROUPS.map((g) => {
-                    const locked = !canEdit || (g === "admin" && !isOwner);
+                    const locked = !canEdit || (g === "admin" && !isOwner) || OWNER_ONLY.includes(key);
                     return (
                       <td key={g} className="stack-inline px-2 text-center" data-label={GROUP_LABEL[g]}>
                         <input
@@ -124,7 +124,7 @@ function UserOverrides({ canEdit, isOwner }: { canEdit: boolean; isOwner: boolea
                 return (
                   <li key={key} className="grid gap-1 py-2 sm:flex sm:min-h-10 sm:items-center sm:justify-between sm:gap-3 sm:py-1">
                     <span className="min-w-0">{label}</span>
-                    <select aria-label={`${label} for ${target.full_name ?? target.email}`} className={`${sel} w-full sm:w-auto`} disabled={locked} value={o ? (o.allowed ? "allow" : "deny") : ""} onChange={(e) => set(key, e.target.value)}>
+                    <select aria-label={`${label} for ${target.full_name ?? target.email}`} className={`${sel} w-full sm:w-auto`} disabled={locked || OWNER_ONLY.includes(key)} value={o ? (o.allowed ? "allow" : "deny") : ""} onChange={(e) => set(key, e.target.value)}>
                       <option value="">Group default</option>
                       <option value="allow">Allow</option>
                       <option value="deny">Deny</option>

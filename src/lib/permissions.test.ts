@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAssignGroup, groupFromRoles, PERMISSIONS, resolvePermission } from "./permissions";
+import { canAssignGroup, groupFromRoles, OWNER_ONLY, PERMISSIONS, resolvePermission } from "./permissions";
 import { loginDestination } from "./loginDestination";
 
 const presets = [
@@ -9,6 +9,7 @@ const presets = [
 ];
 
 describe("permissions", () => {
+  it("billing is Owner-only", () => expect(OWNER_ONLY).toEqual(["view_billing"]));
   it("includes the Shop Stop permission key", () => expect(PERMISSIONS.some(([key]) => key === "manage_shop_stops")).toBe(true));
   it.each(["owner", "admin", "supervisor", "office", "technician"] as const)("shop-stop default for %s", (group) => {
     const shop = ["admin", "supervisor", "office", "technician"].map((group_key) => ({ group_key, permission: "manage_shop_stops", allowed: group_key !== "technician" }));
