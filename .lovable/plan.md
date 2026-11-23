@@ -7,7 +7,7 @@
   - **Admin / HR** = Owner, Admin, or anyone granted new `manage_workers` + `view_compensation`.
   - **Dispatcher / Manager** = Office (incl. Supervisor preset): `view_workers` only.
   - **Technician** = own worker row only (matched by `user_id = auth.uid()`), never pay.
-- Existing `employees` table (dispatch, colors, assignments) stays untouched. `workers.employee_id` (nullable) optionally links a worker to a dispatch employee — no data copied or changed.
+- `workers.employee_id` (nullable) optionally links a worker to a dispatch employee; name/phone/email sync one way from workers to that linked employee (see approved change 4).
 - No SSN, bank, full DOB or tax IDs. Optional `payroll_ref` text only.
 - Soft delete only: `archived_at`; DELETE not granted to anyone.
 
@@ -52,6 +52,10 @@
 5. No separate worker_skills table, ever; skills stay on `employees.skills`.
 6. Termination date required when status = inactive; supervisor trigger rejects cycles.
 7. Indexes: workers(company_id, status), workers(supervisor_id), worker_compensation(worker_id, effective_date).
+
+8. `hr_audit_log` rows with table_name = 'worker_compensation' readable only with `view_compensation` AND `acting_company(auth.uid()) IS NULL`; other rows keep the Admin/HR rule. Test: act-as admin gets 0 compensation audit rows.
+9. No direct INSERT/UPDATE grants on `worker_compensation`. Writes only via SECURITY DEFINER `set_worker_compensation(...)` requiring `manage_compensation` AND not acting-as, writing the audit entry. Test: act-as cannot write pay.
+10. Test: the employee sync touches only the linked employee row in the same company.
 
 ## Scope of this build
 Step 1 only: migrations + permission seeding + FW_SECURITY_TEST suite. Security test results reported before Step 2.
