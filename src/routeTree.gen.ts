@@ -38,6 +38,7 @@ import { Route as AuthenticatedPlatformSettingsRouteImport } from './routes/_aut
 import { Route as AuthenticatedTechIndexRouteImport } from './routes/_authenticated/tech/index'
 import { Route as AuthenticatedTechCustomersRouteImport } from './routes/_authenticated/tech/customers'
 import { Route as AuthenticatedTechNotificationsRouteImport } from './routes/_authenticated/tech/notifications'
+import { Route as AuthenticatedTechProfileRouteImport } from './routes/_authenticated/tech/profile'
 import { Route as AuthenticatedTechSettingsRouteImport } from './routes/_authenticated/tech/settings'
 import { Route as AuthenticatedTechTruckRouteImport } from './routes/_authenticated/tech/truck'
 import { Route as AuthenticatedOfficeCustomersIndexRouteImport } from './routes/_authenticated/_office/customers.index'
@@ -48,6 +49,8 @@ import { Route as AuthenticatedOfficeSitesIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedOfficeWorkOrdersIndexRouteImport } from './routes/_authenticated/_office/work-orders.index'
 import { Route as AuthenticatedOfficeWorkOrdersIdRouteImport } from './routes/_authenticated/_office/work-orders.$id'
 import { Route as AuthenticatedOfficeWorkOrdersNewRouteImport } from './routes/_authenticated/_office/work-orders.new'
+import { Route as AuthenticatedOfficeWorkforceIndexRouteImport } from './routes/_authenticated/_office/workforce.index'
+import { Route as AuthenticatedOfficeWorkforceIdRouteImport } from './routes/_authenticated/_office/workforce.$id'
 import { Route as AuthenticatedPlatformCompaniesIndexRouteImport } from './routes/_authenticated/platform.companies.index'
 import { Route as AuthenticatedPlatformCompaniesIdRouteImport } from './routes/_authenticated/platform.companies.$id'
 import { Route as AuthenticatedPrintWoIdRouteImport } from './routes/_authenticated/print.wo.$id'
@@ -214,6 +217,12 @@ const AuthenticatedTechNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedTechRouteRoute,
   } as any)
+const AuthenticatedTechProfileRoute =
+  AuthenticatedTechProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedTechRouteRoute,
+  } as any)
 const AuthenticatedTechSettingsRoute =
   AuthenticatedTechSettingsRouteImport.update({
     id: '/settings',
@@ -273,6 +282,18 @@ const AuthenticatedOfficeWorkOrdersNewRoute =
     path: '/work-orders/new',
     getParentRoute: () => AuthenticatedOfficeRouteRoute,
   } as any)
+const AuthenticatedOfficeWorkforceIndexRoute =
+  AuthenticatedOfficeWorkforceIndexRouteImport.update({
+    id: '/workforce/',
+    path: '/workforce/',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
+const AuthenticatedOfficeWorkforceIdRoute =
+  AuthenticatedOfficeWorkforceIdRouteImport.update({
+    id: '/workforce/$id',
+    path: '/workforce/$id',
+    getParentRoute: () => AuthenticatedOfficeRouteRoute,
+  } as any)
 const AuthenticatedPlatformCompaniesIndexRoute =
   AuthenticatedPlatformCompaniesIndexRouteImport.update({
     id: '/companies/',
@@ -328,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/platform/settings': typeof AuthenticatedPlatformSettingsRoute
   '/tech/customers': typeof AuthenticatedTechCustomersRoute
   '/tech/notifications': typeof AuthenticatedTechNotificationsRoute
+  '/tech/profile': typeof AuthenticatedTechProfileRoute
   '/tech/settings': typeof AuthenticatedTechSettingsRoute
   '/tech/truck': typeof AuthenticatedTechTruckRoute
   '/platform/': typeof AuthenticatedPlatformIndexRoute
@@ -337,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
   '/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
   '/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/workforce/$id': typeof AuthenticatedOfficeWorkforceIdRoute
   '/platform/companies/$id': typeof AuthenticatedPlatformCompaniesIdRoute
   '/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
   '/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
@@ -344,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/customers/': typeof AuthenticatedOfficeCustomersIndexRoute
   '/equipment/': typeof AuthenticatedOfficeEquipmentIndexRoute
   '/work-orders/': typeof AuthenticatedOfficeWorkOrdersIndexRoute
+  '/workforce/': typeof AuthenticatedOfficeWorkforceIndexRoute
   '/platform/companies/': typeof AuthenticatedPlatformCompaniesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -370,6 +394,7 @@ export interface FileRoutesByTo {
   '/platform/settings': typeof AuthenticatedPlatformSettingsRoute
   '/tech/customers': typeof AuthenticatedTechCustomersRoute
   '/tech/notifications': typeof AuthenticatedTechNotificationsRoute
+  '/tech/profile': typeof AuthenticatedTechProfileRoute
   '/tech/settings': typeof AuthenticatedTechSettingsRoute
   '/tech/truck': typeof AuthenticatedTechTruckRoute
   '/platform': typeof AuthenticatedPlatformIndexRoute
@@ -379,6 +404,7 @@ export interface FileRoutesByTo {
   '/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
   '/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
   '/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/workforce/$id': typeof AuthenticatedOfficeWorkforceIdRoute
   '/platform/companies/$id': typeof AuthenticatedPlatformCompaniesIdRoute
   '/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
   '/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
@@ -386,6 +412,7 @@ export interface FileRoutesByTo {
   '/customers': typeof AuthenticatedOfficeCustomersIndexRoute
   '/equipment': typeof AuthenticatedOfficeEquipmentIndexRoute
   '/work-orders': typeof AuthenticatedOfficeWorkOrdersIndexRoute
+  '/workforce': typeof AuthenticatedOfficeWorkforceIndexRoute
   '/platform/companies': typeof AuthenticatedPlatformCompaniesIndexRoute
 }
 export interface FileRoutesById {
@@ -417,6 +444,7 @@ export interface FileRoutesById {
   '/_authenticated/platform/settings': typeof AuthenticatedPlatformSettingsRoute
   '/_authenticated/tech/customers': typeof AuthenticatedTechCustomersRoute
   '/_authenticated/tech/notifications': typeof AuthenticatedTechNotificationsRoute
+  '/_authenticated/tech/profile': typeof AuthenticatedTechProfileRoute
   '/_authenticated/tech/settings': typeof AuthenticatedTechSettingsRoute
   '/_authenticated/tech/truck': typeof AuthenticatedTechTruckRoute
   '/_authenticated/platform/': typeof AuthenticatedPlatformIndexRoute
@@ -426,6 +454,7 @@ export interface FileRoutesById {
   '/_authenticated/_office/sites/$id': typeof AuthenticatedOfficeSitesIdRoute
   '/_authenticated/_office/work-orders/$id': typeof AuthenticatedOfficeWorkOrdersIdRoute
   '/_authenticated/_office/work-orders/new': typeof AuthenticatedOfficeWorkOrdersNewRoute
+  '/_authenticated/_office/workforce/$id': typeof AuthenticatedOfficeWorkforceIdRoute
   '/_authenticated/platform/companies/$id': typeof AuthenticatedPlatformCompaniesIdRoute
   '/_authenticated/print/wo/$id': typeof AuthenticatedPrintWoIdRoute
   '/_authenticated/tech/jobs/$id': typeof AuthenticatedTechJobsIdRoute
@@ -433,6 +462,7 @@ export interface FileRoutesById {
   '/_authenticated/_office/customers/': typeof AuthenticatedOfficeCustomersIndexRoute
   '/_authenticated/_office/equipment/': typeof AuthenticatedOfficeEquipmentIndexRoute
   '/_authenticated/_office/work-orders/': typeof AuthenticatedOfficeWorkOrdersIndexRoute
+  '/_authenticated/_office/workforce/': typeof AuthenticatedOfficeWorkforceIndexRoute
   '/_authenticated/platform/companies/': typeof AuthenticatedPlatformCompaniesIndexRoute
 }
 export interface FileRouteTypes {
@@ -463,6 +493,7 @@ export interface FileRouteTypes {
     | '/platform/settings'
     | '/tech/customers'
     | '/tech/notifications'
+    | '/tech/profile'
     | '/tech/settings'
     | '/tech/truck'
     | '/platform/'
@@ -472,6 +503,7 @@ export interface FileRouteTypes {
     | '/sites/$id'
     | '/work-orders/$id'
     | '/work-orders/new'
+    | '/workforce/$id'
     | '/platform/companies/$id'
     | '/print/wo/$id'
     | '/tech/jobs/$id'
@@ -479,6 +511,7 @@ export interface FileRouteTypes {
     | '/customers/'
     | '/equipment/'
     | '/work-orders/'
+    | '/workforce/'
     | '/platform/companies/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -505,6 +538,7 @@ export interface FileRouteTypes {
     | '/platform/settings'
     | '/tech/customers'
     | '/tech/notifications'
+    | '/tech/profile'
     | '/tech/settings'
     | '/tech/truck'
     | '/platform'
@@ -514,6 +548,7 @@ export interface FileRouteTypes {
     | '/sites/$id'
     | '/work-orders/$id'
     | '/work-orders/new'
+    | '/workforce/$id'
     | '/platform/companies/$id'
     | '/print/wo/$id'
     | '/tech/jobs/$id'
@@ -521,6 +556,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/equipment'
     | '/work-orders'
+    | '/workforce'
     | '/platform/companies'
   id:
     | '__root__'
@@ -551,6 +587,7 @@ export interface FileRouteTypes {
     | '/_authenticated/platform/settings'
     | '/_authenticated/tech/customers'
     | '/_authenticated/tech/notifications'
+    | '/_authenticated/tech/profile'
     | '/_authenticated/tech/settings'
     | '/_authenticated/tech/truck'
     | '/_authenticated/platform/'
@@ -560,6 +597,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_office/sites/$id'
     | '/_authenticated/_office/work-orders/$id'
     | '/_authenticated/_office/work-orders/new'
+    | '/_authenticated/_office/workforce/$id'
     | '/_authenticated/platform/companies/$id'
     | '/_authenticated/print/wo/$id'
     | '/_authenticated/tech/jobs/$id'
@@ -567,6 +605,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_office/customers/'
     | '/_authenticated/_office/equipment/'
     | '/_authenticated/_office/work-orders/'
+    | '/_authenticated/_office/workforce/'
     | '/_authenticated/platform/companies/'
   fileRoutesById: FileRoutesById
 }
@@ -786,6 +825,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTechNotificationsRouteImport
       parentRoute: typeof AuthenticatedTechRouteRoute
     }
+    '/_authenticated/tech/profile': {
+      id: '/_authenticated/tech/profile'
+      path: '/profile'
+      fullPath: '/tech/profile'
+      preLoaderRoute: typeof AuthenticatedTechProfileRouteImport
+      parentRoute: typeof AuthenticatedTechRouteRoute
+    }
     '/_authenticated/tech/settings': {
       id: '/_authenticated/tech/settings'
       path: '/settings'
@@ -856,6 +902,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOfficeWorkOrdersNewRouteImport
       parentRoute: typeof AuthenticatedOfficeRouteRoute
     }
+    '/_authenticated/_office/workforce/': {
+      id: '/_authenticated/_office/workforce/'
+      path: '/workforce'
+      fullPath: '/workforce/'
+      preLoaderRoute: typeof AuthenticatedOfficeWorkforceIndexRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
+    '/_authenticated/_office/workforce/$id': {
+      id: '/_authenticated/_office/workforce/$id'
+      path: '/workforce/$id'
+      fullPath: '/workforce/$id'
+      preLoaderRoute: typeof AuthenticatedOfficeWorkforceIdRouteImport
+      parentRoute: typeof AuthenticatedOfficeRouteRoute
+    }
     '/_authenticated/platform/companies/': {
       id: '/_authenticated/platform/companies/'
       path: '/companies'
@@ -911,9 +971,11 @@ interface AuthenticatedOfficeRouteRouteChildren {
   AuthenticatedOfficeSitesIdRoute: typeof AuthenticatedOfficeSitesIdRoute
   AuthenticatedOfficeWorkOrdersIdRoute: typeof AuthenticatedOfficeWorkOrdersIdRoute
   AuthenticatedOfficeWorkOrdersNewRoute: typeof AuthenticatedOfficeWorkOrdersNewRoute
+  AuthenticatedOfficeWorkforceIdRoute: typeof AuthenticatedOfficeWorkforceIdRoute
   AuthenticatedOfficeCustomersIndexRoute: typeof AuthenticatedOfficeCustomersIndexRoute
   AuthenticatedOfficeEquipmentIndexRoute: typeof AuthenticatedOfficeEquipmentIndexRoute
   AuthenticatedOfficeWorkOrdersIndexRoute: typeof AuthenticatedOfficeWorkOrdersIndexRoute
+  AuthenticatedOfficeWorkforceIndexRoute: typeof AuthenticatedOfficeWorkforceIndexRoute
 }
 
 const AuthenticatedOfficeRouteRouteChildren: AuthenticatedOfficeRouteRouteChildren =
@@ -935,12 +997,15 @@ const AuthenticatedOfficeRouteRouteChildren: AuthenticatedOfficeRouteRouteChildr
     AuthenticatedOfficeWorkOrdersIdRoute: AuthenticatedOfficeWorkOrdersIdRoute,
     AuthenticatedOfficeWorkOrdersNewRoute:
       AuthenticatedOfficeWorkOrdersNewRoute,
+    AuthenticatedOfficeWorkforceIdRoute: AuthenticatedOfficeWorkforceIdRoute,
     AuthenticatedOfficeCustomersIndexRoute:
       AuthenticatedOfficeCustomersIndexRoute,
     AuthenticatedOfficeEquipmentIndexRoute:
       AuthenticatedOfficeEquipmentIndexRoute,
     AuthenticatedOfficeWorkOrdersIndexRoute:
       AuthenticatedOfficeWorkOrdersIndexRoute,
+    AuthenticatedOfficeWorkforceIndexRoute:
+      AuthenticatedOfficeWorkforceIndexRoute,
   }
 
 const AuthenticatedOfficeRouteRouteWithChildren =
@@ -951,6 +1016,7 @@ const AuthenticatedOfficeRouteRouteWithChildren =
 interface AuthenticatedTechRouteRouteChildren {
   AuthenticatedTechCustomersRoute: typeof AuthenticatedTechCustomersRoute
   AuthenticatedTechNotificationsRoute: typeof AuthenticatedTechNotificationsRoute
+  AuthenticatedTechProfileRoute: typeof AuthenticatedTechProfileRoute
   AuthenticatedTechSettingsRoute: typeof AuthenticatedTechSettingsRoute
   AuthenticatedTechTruckRoute: typeof AuthenticatedTechTruckRoute
   AuthenticatedTechIndexRoute: typeof AuthenticatedTechIndexRoute
@@ -962,6 +1028,7 @@ const AuthenticatedTechRouteRouteChildren: AuthenticatedTechRouteRouteChildren =
   {
     AuthenticatedTechCustomersRoute: AuthenticatedTechCustomersRoute,
     AuthenticatedTechNotificationsRoute: AuthenticatedTechNotificationsRoute,
+    AuthenticatedTechProfileRoute: AuthenticatedTechProfileRoute,
     AuthenticatedTechSettingsRoute: AuthenticatedTechSettingsRoute,
     AuthenticatedTechTruckRoute: AuthenticatedTechTruckRoute,
     AuthenticatedTechIndexRoute: AuthenticatedTechIndexRoute,

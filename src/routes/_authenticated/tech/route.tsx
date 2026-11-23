@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Truck, Coffee, Home, X, LayoutDashboard, LogIn, LogOut, Menu, Timer, Users, WifiOff, Settings, Bell } from "lucide-react";
+import { Truck, Coffee, Home, X, LayoutDashboard, LogIn, LogOut, Menu, Timer, Users, WifiOff, Settings, Bell, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -180,6 +180,7 @@ function TechLayout() {
             <Link to="/tech" className={item}><Home /> Home</Link>
             <Link to="/tech/customers" className={item}><Users /> Customers</Link>
             <Link to="/tech/truck" className={item}><Truck /> My truck</Link>
+            <Link to="/tech/profile" className={item}><UserRound /> My profile</Link>
             <Link to="/tech/settings" className={item} onClick={() => setMenu(false)}><Settings /> Settings</Link>
             <div className="my-1 border-t border-rail-active" />
             {!ident.previewing && me?.isStaff && <div className="px-3 py-2">

@@ -74,6 +74,19 @@ async function ensureTechnician(admin: AdminClient, cid: string, uid: string, gr
   if (error) throw new Error(error.message);
 }
 
+/** Every new account gets a linked HR worker row (workers is the HR source of truth). No-op if one exists. */
+async function ensureWorker(admin: AdminClient, cid: string, uid: string, group: Group, fullName: string, email: string | null) {
+  const { data: existing } = await admin.from("workers").select("id").eq("company_id", cid).eq("user_id", uid).maybeSingle();
+  if (existing) return;
+  const { data: emp } = await admin.from("employees").select("id").eq("company_id", cid).eq("user_id", uid).maybeSingle();
+  const empFree = emp ? !(await admin.from("workers").select("id").eq("company_id", cid).eq("employee_id", emp.id).maybeSingle()).data : false;
+  const { error } = await admin.from("workers").insert({
+    company_id: cid, user_id: uid, employee_id: empFree && emp ? emp.id : null, full_name: fullName.slice(0, 100), email,
+    worker_type: group === "technician" ? "w2_technician" : "dispatch_office", status: "onboarding",
+  });
+  if (error) throw new Error(error.message);
+}
+
 const input = z.object({
   email: z.string().trim().email().max(255),
   redirectTo: z.string().url().max(500),
@@ -99,6 +112,7 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     const uid = created.user.id;
     await writeRole(uid, data.group, context.userId, cid);
     await ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, data.email, data.employeeCode);
+    await ensureWorker(supabaseAdmin, cid, uid, data.group, data.fullName, data.email);
     return { ok: true as const, userId: uid };
   });
 
@@ -207,6 +221,7 @@ export const adminCreateAccount = createServerFn({ method: "POST" })
     if (username) await supabaseAdmin.from("profiles").update({ username }).eq("id", uid);
     await writeRole(uid, data.group, context.userId, cid);
     await ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, isEmail ? email : null, username ?? undefined);
+    await ensureWorker(supabaseAdmin, cid, uid, data.group, data.tech?.name || data.fullName, isEmail ? email : null);
     return { ok: true as const, userId: uid };
   });
 

@@ -3228,6 +3228,38 @@ export type Database = {
         }
       }
       require_aal2: { Args: never; Returns: undefined }
+      save_worker: {
+        Args: { _changes: Json; _reason?: string; _worker: string }
+        Returns: {
+          archived_at: string | null
+          company_id: string
+          created_at: string
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          employee_id: string | null
+          full_name: string
+          hire_date: string | null
+          home_shop: string | null
+          id: string
+          is_demo: boolean
+          payroll_ref: string | null
+          phone: string | null
+          status: Database["public"]["Enums"]["worker_status"]
+          supervisor_id: string | null
+          termination_date: string | null
+          trades: string[]
+          updated_at: string
+          user_id: string | null
+          worker_type: Database["public"]["Enums"]["worker_type"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "workers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       seed_sample_workers: { Args: never; Returns: number }
       service_history: {
         Args: { _equipment?: string; _location?: string }

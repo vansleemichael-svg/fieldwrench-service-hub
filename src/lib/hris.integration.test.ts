@@ -20,6 +20,7 @@ const getPay = (w: number) => `SELECT count(*) FROM public.get_worker_compensati
 const setPay = (w: number, reason = "'TEST raise'") => `SELECT (public.set_worker_compensation(${id(w)},'hourly',35,current_date,${reason})).base_rate`;
 const W = 900, HELPER = 901, DEMO = 902, WB = 990;
 
+let backfilled = "";
 (enabled ? describe : describe.skip)("Workforce (HRIS) real PostgreSQL security", () => {
   beforeAll(() => {
     const reset = sql("DROP DATABASE IF EXISTS fw_security_test WITH (FORCE); CREATE DATABASE fw_security_test;", "postgres");
@@ -30,6 +31,11 @@ const W = 900, HELPER = 901, DEMO = 902, WB = 990;
     expect(files.filter((f) => /^005[45]_/.test(f))).toHaveLength(2);
     for (const name of files) ok(readFileSync(join("drizzle/migrations", name), "utf8"));
     ok(readFileSync("src/lib/hris.fixture-data.sql", "utf8"));
+    // 0056 (backfill + reason rule) runs after fixture workers exist, like it did live.
+    for (const name of readdirSync("drizzle/migrations").filter((f) => /^0056_.*\.sql$/.test(f))) ok("BEGIN;\n" + readFileSync(join("drizzle/migrations", name), "utf8") + "\nCOMMIT;");
+    // Backfill created one worker per active non-demo employee without one; record it, then remove so the fixed fixture counts stay stable.
+    backfilled = ok(`SELECT string_agg(w.full_name||':'||e.is_demo||':'||e.active, ',' ORDER BY w.full_name) FROM workers w JOIN employees e ON e.id = w.employee_id JOIN hr_audit_log a ON a.worker_id = w.id AND a.reason = 'Backfill from employees'`);
+    ok(`SET session_replication_role = replica; DELETE FROM hr_audit_log WHERE reason = 'Backfill from employees'; DELETE FROM workers w WHERE NOT EXISTS (SELECT 1 FROM hr_audit_log a WHERE a.worker_id = w.id); SET session_replication_role = origin;`);
   });
 
   // Pay access
@@ -100,10 +106,20 @@ const W = 900, HELPER = 901, DEMO = 902, WB = 990;
   it("status change is audited with old and new values and reason", () =>
     expect(as(15, `SELECT set_config('fieldwrench.hr_reason','TEST leave',true); UPDATE workers SET status='on_leave' WHERE id=${id(HELPER)}; RESET ROLE; SELECT action||':'||(changed_fields#>>'{status,old}')||'>'||(changed_fields#>>'{status,new}')||':'||reason FROM hr_audit_log WHERE actor_user_id=${id(15)}`)).toBe("update:active>on_leave:TEST leave"));
   it("archive is audited as archive", () =>
-    expect(as(15, `UPDATE workers SET archived_at=now() WHERE id=${id(HELPER)}; RESET ROLE; SELECT action FROM hr_audit_log WHERE actor_user_id=${id(15)}`)).toBe("archive"));
+    expect(as(15, `SELECT set_config('fieldwrench.hr_reason','TEST archive',true); UPDATE workers SET archived_at=now() WHERE id=${id(HELPER)}; RESET ROLE; SELECT action FROM hr_audit_log WHERE actor_user_id=${id(15)}`)).toBe("archive"));
+
+  // Step 2 (0056): backfill, reasons and save_worker
+  it("backfill adds only active non-demo employees, never demo ones", () => { expect(backfilled).not.toBe(""); expect(backfilled).not.toMatch(/:true:|:false:false/); });
+  it("status change without a reason is refused", () => denied(15, `UPDATE workers SET status='on_leave' WHERE id=${id(HELPER)}`, /reason is required/));
+  it("archive without a reason is refused", () => denied(15, `SELECT public.save_worker(${id(HELPER)}, '{"archived":true}'::jsonb, NULL)`, /reason is required/));
+  it("save_worker records the reason on archive", () =>
+    expect(as(15, `SELECT public.save_worker(${id(HELPER)}, '{"archived":true}'::jsonb, 'TEST left'); RESET ROLE; SELECT action||':'||reason FROM hr_audit_log WHERE actor_user_id=${id(15)}`)).toBe("archive:TEST left"));
+  it("save_worker still obeys RLS: office without manage_workers changes nothing", () => denied(13, `SELECT public.save_worker(${id(HELPER)}, '{"full_name":"TEST X"}'::jsonb, NULL)`, /Worker not found/));
+  it("save_worker refuses another company's worker", () => denied(15, `SELECT public.save_worker(${id(WB)}, '{"full_name":"TEST X"}'::jsonb, NULL)`, /Worker not found/));
+  it("save_worker refuses an unverified 2-step session", () => denied(15, `RESET ROLE; INSERT INTO auth.mfa_factors VALUES(${id(15)},'verified'); ${session(15, "aal1")} SELECT public.save_worker(${id(HELPER)}, '{"full_name":"TEST X"}'::jsonb, NULL)`, /Two-step/, "aal1"));
 
   // Integrity
-  it("inactive requires a termination date", () => denied(15, `UPDATE workers SET status='inactive' WHERE id=${id(HELPER)}`, /workers_inactive_needs_termination/));
+  it("inactive requires a termination date", () => denied(15, `SELECT set_config('fieldwrench.hr_reason','TEST end',true); UPDATE workers SET status='inactive' WHERE id=${id(HELPER)}`, /workers_inactive_needs_termination/));
   it("supervisor cycles are rejected", () => denied(15, `UPDATE workers SET supervisor_id=${id(HELPER)} WHERE id=${id(W)}`, /loop back/));
   it("worker cannot supervise themself", () => denied(15, `UPDATE workers SET supervisor_id=${id(W)} WHERE id=${id(W)}`, /not_own_supervisor|loop back/));
   it("supervisor from another company is rejected", () => denied(15, `UPDATE workers SET supervisor_id=${id(WB)} WHERE id=${id(HELPER)}`, /same company/));
