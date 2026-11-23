@@ -61,7 +61,7 @@
 - E1. Every SECURITY DEFINER function and trigger checks the target worker's company_id = current_company_id(), else raises 'Worker not found'. Test: Admin in A using a B worker_id errors on read and write.
 - E2. Every SECURITY DEFINER RPC raises unless mfa_ok() (like delete_work_order). Test: aal1 user with a verified factor rejected.
 - E3. All new functions: SET search_path = public; REVOKE EXECUTE FROM PUBLIC, anon; GRANT to authenticated only for app-called RPCs (none for triggers). Test: anon cannot execute get_worker_compensation.
-- E4. worker_compensation is append-only: set_worker_compensation only INSERTs a new effective-dated row with a required reason. Test: UPDATE and DELETE fail for every role, including Owner.
+- E4. worker_compensation is append-only: set_worker_compensation only INSERTs a new effective-dated row with a required reason. Test: UPDATE and DELETE fail for every role, including Owner. The only delete path is clear_demo_data(), limited to rows whose worker is_demo = true. Test: it removes demo pay and cannot delete non-demo pay.
 - E5. Security tests apply the real 0054/0055 migration files. After applying live, a read-only check confirms authenticated has no SELECT/INSERT/UPDATE/DELETE on worker_compensation; result reported.
 
 ## Step 2 notes (not built now)
