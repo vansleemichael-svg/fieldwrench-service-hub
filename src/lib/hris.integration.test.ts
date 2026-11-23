@@ -36,6 +36,7 @@ let backfilled = "";
     // Backfill created one worker per active non-demo employee without one; record it, then remove so the fixed fixture counts stay stable.
     backfilled = ok(`SELECT string_agg(w.full_name||':'||e.is_demo||':'||e.active, ',' ORDER BY w.full_name) FROM workers w JOIN employees e ON e.id = w.employee_id JOIN hr_audit_log a ON a.worker_id = w.id AND a.reason = 'Backfill from employees'`);
     ok(`SET session_replication_role = replica; DELETE FROM hr_audit_log WHERE reason = 'Backfill from employees'; DELETE FROM workers w WHERE NOT EXISTS (SELECT 1 FROM hr_audit_log a WHERE a.worker_id = w.id); SET session_replication_role = origin;`);
+    for (const name of readdirSync("drizzle/migrations").filter((f) => /^005[78]_.*\.sql$/.test(f)).sort()) ok(readFileSync(join("drizzle/migrations", name), "utf8"));
   });
 
   // Pay access
@@ -151,4 +152,26 @@ let backfilled = "";
     denied(30, `SELECT public.seed_sample_workers(); SELECT public.seed_sample_workers()`, /empty workforce/);
   });
   it("technician cannot seed", () => denied(10, `SELECT public.seed_sample_workers()`, /forbidden/));
+
+  // Step 2 fixes (0057/0058): service-only worker creation and group-change promotion record the admin.
+  const svc = `SET LOCAL ROLE service_role; SELECT set_config('request.jwt.claims','',true);`;
+  it("account-created worker records the creating admin as HR log actor", () =>
+    expect(last(ok(`BEGIN; ${svc} SELECT public.service_ensure_worker(${id(1)},${id(11)},'TEST New Tech','','w2_technician',${id(15)}); RESET ROLE;
+      SELECT a.actor_user_id||':'||a.reason||':'||coalesce(w.email,'null') FROM workers w JOIN hr_audit_log a ON a.worker_id=w.id AND a.action='create' WHERE w.user_id=${id(11)}; ROLLBACK;`))).toBe(`${id(15).replaceAll("'", "")}:Account created:null`));
+  it("signed-in users cannot call the service worker functions", () => {
+    denied(15, `SELECT public.service_ensure_worker(${id(1)},${id(11)},'TEST X','','w2_technician',${id(15)})`, /permission denied/);
+    denied(15, `SELECT public.service_promote_worker_to_tech(${id(1)},${id(11)},${id(15)})`, /permission denied/);
+  });
+  it("service worker creation rejects an actor from another company", () => {
+    const r = sql(`BEGIN; ${svc} SELECT public.service_ensure_worker(${id(2)},${id(11)},'TEST X','','w2_technician',${id(15)}); ROLLBACK;`);
+    expect(r.status).not.toBe(0); expect(r.stderr).toMatch(/Actor not in company/);
+  });
+  it("moving to Technician promotes dispatch_office to w2_technician with reason 'Group changed'", () =>
+    expect(last(ok(`BEGIN; ${svc} SELECT public.service_ensure_worker(${id(1)},${id(11)},'TEST New','','dispatch_office',${id(15)});
+      SELECT public.service_promote_worker_to_tech(${id(1)},${id(11)},${id(15)}); RESET ROLE;
+      SELECT w.worker_type||':'||a.reason||':'||a.actor_user_id FROM workers w JOIN hr_audit_log a ON a.worker_id=w.id AND a.action='update' WHERE w.user_id=${id(11)}; ROLLBACK;`))).toBe(`w2_technician:Group changed:${id(15).replaceAll("'", "")}`));
+  it("promotion leaves other worker types unchanged", () =>
+    expect(last(ok(`BEGIN; ${svc} SELECT public.service_ensure_worker(${id(1)},${id(11)},'TEST New','','apprentice_helper',${id(15)});
+      SELECT public.service_promote_worker_to_tech(${id(1)},${id(11)},${id(15)}); RESET ROLE;
+      SELECT worker_type FROM workers WHERE user_id=${id(11)}; ROLLBACK;`))).toBe("apprentice_helper"));
 });

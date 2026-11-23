@@ -3261,6 +3261,17 @@ export type Database = {
         }
       }
       seed_sample_workers: { Args: never; Returns: number }
+      service_ensure_worker: {
+        Args: {
+          _actor: string
+          _company: string
+          _email: string
+          _name: string
+          _type: Database["public"]["Enums"]["worker_type"]
+          _user: string
+        }
+        Returns: string
+      }
       service_history: {
         Args: { _equipment?: string; _location?: string }
         Returns: {
@@ -3276,6 +3287,10 @@ export type Database = {
           techs: string
           work_order_id: string
         }[]
+      }
+      service_promote_worker_to_tech: {
+        Args: { _actor: string; _company: string; _user: string }
+        Returns: undefined
       }
       set_job_assistant: {
         Args: {

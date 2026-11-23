@@ -1,3 +1,4 @@
+import { provisionOrRollback } from "./accountRollback";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -74,17 +75,19 @@ async function ensureTechnician(admin: AdminClient, cid: string, uid: string, gr
   if (error) throw new Error(error.message);
 }
 
-/** Every new account gets a linked HR worker row (workers is the HR source of truth). No-op if one exists. */
-async function ensureWorker(admin: AdminClient, cid: string, uid: string, group: Group, fullName: string, email: string | null) {
-  const { data: existing } = await admin.from("workers").select("id").eq("company_id", cid).eq("user_id", uid).maybeSingle();
-  if (existing) return;
-  const { data: emp } = await admin.from("employees").select("id").eq("company_id", cid).eq("user_id", uid).maybeSingle();
-  const empFree = emp ? !(await admin.from("workers").select("id").eq("company_id", cid).eq("employee_id", emp.id).maybeSingle()).data : false;
-  const { error } = await admin.from("workers").insert({
-    company_id: cid, user_id: uid, employee_id: empFree && emp ? emp.id : null, full_name: fullName.slice(0, 100), email,
-    worker_type: group === "technician" ? "w2_technician" : "dispatch_office", status: "onboarding",
+/** Every new account gets a linked HR worker row (workers is the HR source of truth); the creating admin is recorded in the HR log. No-op if one exists. */
+async function ensureWorker(admin: AdminClient, cid: string, uid: string, group: Group, fullName: string, email: string | null, actor: string) {
+  const { error } = await admin.rpc("service_ensure_worker", {
+    _company: cid, _user: uid, _name: fullName, _email: email ?? "", _type: group === "technician" ? "w2_technician" : "dispatch_office", _actor: actor,
   });
   if (error) throw new Error(error.message);
+}
+
+/** Undo a half-created account: remove its dispatch employee and worker rows (if any) and the login itself. */
+async function rollbackAccount(admin: AdminClient, cid: string, uid: string) {
+  await admin.from("employees").delete().eq("company_id", cid).eq("user_id", uid);
+  await admin.from("user_roles").delete().eq("user_id", uid);
+  await admin.auth.admin.deleteUser(uid);
 }
 
 const input = z.object({
@@ -110,9 +113,11 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     });
     if (error || !created.user) throw new Error(error?.message ?? "Could not create user");
     const uid = created.user.id;
-    await writeRole(uid, data.group, context.userId, cid);
-    await ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, data.email, data.employeeCode);
-    await ensureWorker(supabaseAdmin, cid, uid, data.group, data.fullName, data.email);
+    await provisionOrRollback([
+      () => writeRole(uid, data.group, context.userId, cid),
+      () => ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, data.email, data.employeeCode),
+      () => ensureWorker(supabaseAdmin, cid, uid, data.group, data.fullName, data.email, context.userId),
+    ], () => rollbackAccount(supabaseAdmin, cid, uid));
     return { ok: true as const, userId: uid };
   });
 
@@ -129,6 +134,8 @@ export const adminSetGroup = createServerFn({ method: "POST" })
       const supabaseAdmin = await getAdmin();
       const { data: profile } = await supabaseAdmin.from("profiles").select("full_name,email").eq("id", data.userId).maybeSingle();
       await ensureTechnician(supabaseAdmin, cid, data.userId, "technician", undefined, profile?.full_name ?? "Technician", profile?.email ?? null);
+      const { error: wErr } = await supabaseAdmin.rpc("service_promote_worker_to_tech", { _company: cid, _user: data.userId, _actor: context.userId });
+      if (wErr) throw new Error(wErr.message);
     }
     return { ok: true as const };
   });
@@ -218,10 +225,12 @@ export const adminCreateAccount = createServerFn({ method: "POST" })
     const { error: pErr } = await supabaseAdmin.auth.admin.updateUserById(created.user.id, { password: data.password, email_confirm: true });
     if (pErr) { await supabaseAdmin.auth.admin.deleteUser(created.user.id); throw new Error(pErr.message); }
     const uid = created.user.id;
-    if (username) await supabaseAdmin.from("profiles").update({ username }).eq("id", uid);
-    await writeRole(uid, data.group, context.userId, cid);
-    await ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, isEmail ? email : null, username ?? undefined);
-    await ensureWorker(supabaseAdmin, cid, uid, data.group, data.tech?.name || data.fullName, isEmail ? email : null);
+    await provisionOrRollback([
+      async () => { if (username) { const { error: uErr } = await supabaseAdmin.from("profiles").update({ username }).eq("id", uid); if (uErr) throw new Error(uErr.message); } },
+      () => writeRole(uid, data.group, context.userId, cid),
+      () => ensureTechnician(supabaseAdmin, cid, uid, data.group, data.tech, data.fullName, isEmail ? email : null, username ?? undefined),
+      () => ensureWorker(supabaseAdmin, cid, uid, data.group, data.tech?.name || data.fullName, isEmail ? email : null, context.userId),
+    ], () => rollbackAccount(supabaseAdmin, cid, uid));
     return { ok: true as const, userId: uid };
   });
 
