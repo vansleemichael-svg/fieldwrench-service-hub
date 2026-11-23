@@ -1,3 +1,5 @@
+import { safeDocsNext } from "@/lib/docsRedirect";
+import { goToDocs } from "@/lib/docsCookie";
 import { CompanyField } from "@/components/fw/CompanyField";
 import { employeeSignIn } from "@/lib/employee-login.functions";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
@@ -18,11 +20,14 @@ import { needsMfa } from "@/lib/mfa";
 
 export const Route = createFileRoute("/")({
   ssr: false,
-  beforeLoad: async ({ context }) => {
+  validateSearch: z.object({ next: z.string().optional() }),
+  beforeLoad: async ({ context, search }) => {
+    const docs = safeDocsNext(search.next);
     await enforceRemember();
     const { data } = await supabase.auth.getSession();
     if (!data.session) return;
-    if (await needsMfa()) throw redirect({ to: "/mfa", replace: true });
+    if (await needsMfa()) throw redirect({ to: "/mfa", search: docs ? { next: docs } : {}, replace: true });
+    if (await goToDocs(docs)) return new Promise<never>(() => {});
     const me = await context.queryClient.ensureQueryData(meQuery);
     throw redirect({ to: loginDestination(me?.group ?? null, me?.platformAdmin), replace: true });
   },
@@ -44,6 +49,7 @@ const email = z.string().trim().email("Enter a valid email");
 const password = z.string().min(8, "Password must be at least 8 characters");
 
 function OfficeLogin() {
+  const { next: nextParam } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
@@ -83,6 +89,9 @@ function OfficeLogin() {
       }
       setRemember(fd.get("remember") === "on");
       const to = await prepareLogin(queryClient);
+      const docs = safeDocsNext(nextParam);
+      if (to === "/mfa") { await navigate({ to, search: docs ? { next: docs } : {}, replace: true }); return; }
+      if (await goToDocs(docs)) return;
       await navigate({ to, replace: true });
     } catch (err) {
       toast.error((err as Error).message);

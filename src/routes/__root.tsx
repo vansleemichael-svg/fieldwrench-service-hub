@@ -1,3 +1,4 @@
+import { syncDocsCookie } from "@/lib/docsCookie";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -124,6 +125,10 @@ function RootComponent() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION" || event === "MFA_CHALLENGE_VERIFIED" || event === "USER_UPDATED" || event === "SIGNED_OUT") {
+        // Deferred: the assurance check must run outside the auth callback's lock.
+        setTimeout(() => { void syncDocsCookie(event === "SIGNED_OUT" ? null : session); }, 0);
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       // Password sign-in owns its one redirect. Invalidating a login beforeLoad
       // here races setSession/Remember me and the destination's identity guard.

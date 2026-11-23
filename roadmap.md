@@ -19,3 +19,5 @@
 - [x] Change own password (office + tech)
 - [x] Owner-only Billing placeholder
 - [x] Discount & refund approvals
+
+- [x] Docs sign-in sharing: fw_docs cookie (aal2 rule) + /login?next= docs allow-list + tests

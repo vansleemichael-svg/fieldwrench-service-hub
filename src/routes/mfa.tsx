@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { BRAND } from "@/lib/brand";
 import { LoginCard } from "@/components/fw/LoginCard";
 import { safeNext } from "@/lib/mfa";
+import { safeDocsNext } from "@/lib/docsRedirect";
+import { goToDocs } from "@/lib/docsCookie";
 import { useQueryClient } from "@tanstack/react-query";
 import { prepareLogin } from "@/lib/auth";
 
@@ -46,6 +48,7 @@ function MfaPage() {
     setBusy(false);
     if (error) { toast.error("That code didn't work. Try the newest code."); return; }
     const destination = await prepareLogin(queryClient);
+    if (await goToDocs(safeDocsNext(next))) return;
     await navigate({ to: next ? safeNext(next) : destination, replace: true });
   }
 
