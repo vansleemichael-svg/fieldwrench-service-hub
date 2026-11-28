@@ -49,11 +49,11 @@ These run with elevated rights and skip row security, so each gets a check:
 - `apply_line_inventory` (line trigger): when Inventory is off, it records no stock movement and doesn't change `on_hand`. The line saves normally.
 - `inventory_adjust`, `inventory_transfer`, `inventory_count`, `inventory_set_min`, `inv_apply`, `parts_catalog`: refuse, or return nothing, when Inventory is off.
 - `request_money_approval`, `decide_money_approval`: refuse with "This feature isn't enabled for your company."
-- `guard_money`: when Approvals is off, discounts and refunds that need approval stay blocked. They are never auto-approved.
+- `guard_money`: when Approvals is off, anyone with the discount/refund permission applies discounts and refunds directly, under the same limits and audit logging. Pending requests stay frozen and are never auto-approved.
 - `acknowledge_shop_stop`, `upsert/delete_shop_stop`, `validate_shop_stop`: refuse when Shop stops is off.
 - `get_worker_compensation`, `set_worker_compensation`, `save_worker`, `seed_sample_workers`: refuse when Workforce is off.
 - `hr_audit`, `workers_sync_employee`: they still run so linked records stay correct, but nobody can edit workers while the feature is off.
-- `service_ensure_worker`, `service_promote_worker_to_tech` (called by account creation): skipped when Workforce is off, so creating a user still works. Missing worker records are filled in by the backfill when Workforce comes back on.
+- `service_ensure_worker`, `service_promote_worker_to_tech` (called by account creation): skipped when Workforce is off, so creating a user still works. When Workforce goes from off to on, `platform_set_feature` runs the worker backfill in the same transaction, so missing worker records are created right away.
 - `staff_save_punch`, `guard_clock_out`: refuse when Time clock is off.
 - `service_history`: leaves out equipment details when Equipment is off.
 - `driveTime.functions.ts` (server function): ignores shop stops in leave-by when Shop stops is off.
@@ -67,10 +67,14 @@ The project has no cron jobs or edge functions. The first build step re-checks t
 - New test, `featuresOff.integration.test.ts` on the isolated database: turn every optional feature off, then create a work order, add part, labor and equipment-linked lines, dispatch, check in, complete, invoice and take a payment. Each step must succeed, with no stock movement and saved values intact.
 
 ## 4. What "off" means for in-progress data
-- **Approvals off:** no new requests. Pending ones keep their status, can't be decided, and reappear unchanged when turned back on.
-- **Inventory off:** completing a job or adding part lines doesn't change stock (trigger check). Stock isn't back-filled when the feature comes back on.
+- **Approvals off:** no new requests. Users with the discount/refund permission apply them directly, with the same limits and audit logging. Pending ones keep their status, can't be decided, and reappear unchanged when turned back on.
+- **Inventory off:** completing a job or adding part lines doesn't change stock (trigger check). The off and on dates are saved (`company_features.disabled_at`, `last_off_from`/`last_off_to`). After it's turned back on, the Inventory page shows this banner: "Inventory was off from [date] to [date]. Stock levels may be wrong. Do a count."
 - **Shop stops off:** saved stops are hidden and kept, and leave-by ignores them.
-- **Time clock off:** open punches stay as they are and show again when turned back on.
+- **Time clock off:** `platform_set_feature` refuses to turn it off while anyone is clocked in, and the refusal lists who is still on the clock.
+
+## 4b. Checks you asked for
+- **Tech password with Workforce off:** password change is on tech **Settings** (`/tech/settings`), not My profile, so it stays available. Display preferences, 2FA, notifications, jobs, customers and sites stay available too. Only My profile is hidden.
+- **Data import and Analytics:** no server function or analytics RPC is involved. Import is a client page guarded by `requirePermission("import_data")` and writes core tables. Analytics is guarded by `requirePermission("view_analytics")` and reads tables directly. Both guards call `has_permission()`, which applies the feature gate, so a direct link is also refused. On the Analytics page, the equipment and time-clock sections show empty when those features are off.
 
 ## 5. Hardening
 - New enum type `app_feature`; `company_features.feature` uses it, so unknown names are rejected.
@@ -86,7 +90,7 @@ The project has no cron jobs or edge functions. The first build step re-checks t
 - Errors raised as `feature_disabled` (SQLSTATE `P0001`, message prefix) show the same message in place of the raw error.
 
 ## 7. Testing
-- Isolated database matrix (`FW_SECURITY_TEST=1`, applies the real 0059 file): for each feature × table, off ⇒ 0 rows and insert/update/delete rejected; on ⇒ normal; non-platform-admin and aal1 admin can't toggle; no-op toggle writes no log; unknown name rejected.
+- Isolated database matrix (`FW_SECURITY_TEST=1`, applies the real 0059 file): for each feature × table, off ⇒ 0 rows and insert/update/delete rejected; on ⇒ normal; non-platform-admin and aal1 admin can't toggle; no-op toggle writes no log; unknown name rejected; time_clock off refused while a punch is open; Workforce off→on backfill creates missing workers in the same transaction; Approvals off lets permitted users apply discounts and refunds directly, with audit logging.
 - Browser check on a TEST company created for the run. If the Demo must be touched, a `finally` step turns every feature back on.
 - Down-migration `0059_feature_switches.down.sql`: drops the new policies, functions, table and enum, and restores the previous `has_permission`, trigger and RPC bodies. It is kept in the repo and run only in the isolated test.
 - Then run the full tests and build.
