@@ -68,7 +68,7 @@ The project has no cron jobs or edge functions. The first build step re-checks t
 
 ## 4. What "off" means for in-progress data
 - **Approvals off:** no new requests. Users with the discount/refund permission apply them directly, with the same limits and audit logging. Pending ones keep their status, can't be decided, and reappear unchanged when turned back on.
-- **Inventory off:** completing a job or adding part lines doesn't change stock (trigger check). The off and on dates are saved (`company_features.disabled_at`, `last_off_from`/`last_off_to`). After it's turned back on, the Inventory page shows this banner: "Inventory was off from [date] to [date]. Stock levels may be wrong. Do a count."
+- **Inventory off:** completing a job or adding part lines doesn't change stock (trigger check). The off and on dates are saved (`company_features.disabled_at`, `last_off_from`/`last_off_to`). After it's turned back on, the Inventory page shows this banner: "Inventory was off from [date] to [date]. Stock levels may be wrong. Do a count." The banner goes away after the next inventory count is saved (`inventory_count` clears it), or when an inventory manager dismisses it (`dismiss_inventory_gap` RPC, which needs `manage_inventory` and is audited).
 - **Shop stops off:** saved stops are hidden and kept, and leave-by ignores them.
 - **Time clock off:** `platform_set_feature` refuses to turn it off while anyone is clocked in, and the refusal lists who is still on the clock.
 
