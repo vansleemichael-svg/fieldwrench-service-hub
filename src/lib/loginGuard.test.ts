@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { afterFailure, isLocked, LIMIT_PER_ID, slugFromHost } from "./loginGuard";
+import { afterFailure, companySlugForHost, isLocked, LIMIT_PER_ID, slugFromHost } from "./loginGuard";
+
+describe("companySlugForHost", () => {
+  it("uses the subdomain when present", () => expect(companySlugForHost("acme.fieldwrenchpro.com")).toBe("acme"));
+  it.each(["fieldwrenchpro.com", "www.fieldwrenchpro.com", "id-preview--x.lovable.app", null])("defaults %s to the demo company", (h) => expect(companySlugForHost(h)).toBe("demo"));
+});
 
 const now = new Date("2026-11-20T12:00:00Z");
 

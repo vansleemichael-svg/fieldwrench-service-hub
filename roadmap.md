@@ -29,3 +29,6 @@
 - [x] Workforce Step 2: directory, profiles, add/edit form, backfill, new accounts linked
 - [x] Workforce Step 3: dev-only role preview toggle (Admin/HR, Dispatcher, Technician) — hide-only, verified on screen
 - [ ] Check tech My profile with testtech (waits on testtech account)
+
+- [x] Sign-in without a company subdomain defaults to the Demo company (no Company field)
+- [ ] Per-company feature switches (revised plan approved) — not started

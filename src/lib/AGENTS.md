@@ -6,7 +6,7 @@
 ## Multi-company & login
 - Tenant rows default `company_id` to `current_company_id()`; service-role writes set it explicitly (`callerCompany`). Companies/first Owners are created only from /platform (platform.functions.ts, `platform_*` RPCs checking `is_platform_admin`).
 - Act-as sessions expire after 60 min (`platform_sessions.expires_at`, enforced in `acting_company()`); entering and status changes need a logged reason. ActingBanner counts down.
-- `employeeSignIn` resolves the company from the host subdomain (`companies.slug`, loginGuard.ts, tested); typed company only when the host has none. Lockout via server-only `login_attempts` (per company+ID and per IP).
+- `employeeSignIn` resolves the company from the host subdomain (`companies.slug`, loginGuard.ts, tested); when the host has none, sign-in defaults to the `demo` company (`companySlugForHost`), and the typed Company field appears only if that company can't be found. Lockout via server-only `login_attempts` (per company+ID and per IP).
 - Deleting payments, time entries and line items requires `delete_financials` in RLS.
 - `guard_financial_edit` limits techs to own-row edits without lowering amount/hours/quantity/unit price; invoiced INSERTs/UPDATEs require `delete_financials`. Company-scoped work-order locks serialize these checks with invoicing. Punches enforce server-time bounds and tech immutability; staff use the RLS-bound `staff_save_punch` RPC with a fresh audited reason for each INSERT/UPDATE.
 - Console RPCs and platform server fns require an aal2 session (`require_aal2()` / `requireAal2`). The /platform layout shows Require2FA when no factor is set up. Create + invite rolls back via `platform_discard_company`.

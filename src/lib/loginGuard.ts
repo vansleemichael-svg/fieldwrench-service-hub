@@ -12,6 +12,14 @@ export function slugFromHost(host: string | null | undefined): string | null {
   return /^[a-z0-9][a-z0-9-]{1,30}$/.test(sub) ? sub : null;
 }
 
+/** Company used when the web address carries none (preview, bare domain): the Demo/TEST company. */
+export const DEFAULT_COMPANY_SLUG = "demo";
+
+/** Company subdomain when present, otherwise the default company. */
+export function companySlugForHost(host: string | null | undefined): string {
+  return slugFromHost(host) ?? DEFAULT_COMPANY_SLUG;
+}
+
 export const LOCK_MINUTES = 15;
 export const LIMIT_PER_ID = 5;
 export const LIMIT_PER_IP = 20;
